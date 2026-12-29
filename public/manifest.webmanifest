@@ -1,8 +1,8 @@
 {
   "name": "FORMA — Workout Tracker",
   "short_name": "FORMA",
-  "description": "Rencanakan latihan, catat setiap set, dan lihat perkembanganmu.",
-  "lang": "id",
+  "description": "Plan your training, log every set, and see your progress.",
+  "lang": "en",
   "id": "/",
   "start_url": "/#/dashboard",
   "scope": "/",
@@ -16,7 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Dashboard", "url": "/#/dashboard", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Kalender", "url": "/#/kalender", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Analitik", "url": "/#/analitik", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Calendar", "url": "/#/kalender", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Analytics", "url": "/#/analitik", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

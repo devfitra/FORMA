@@ -26,6 +26,10 @@ periksa batas paket, dan siapkan halaman kebijakan privasi.
 Jalankan `supabase/migrations/0002_google_name.sql`, buat OAuth Client (Web) di Google Auth Platform, aktifkan
 provider Google di Supabase, dan daftarkan `https://domainmu/**` serta `http://localhost:5173/**` pada Redirect URLs.
 
+## Bahasa
+Default Inggris; tersedia Indonesia, Spanyol, Jepang, dan Mandarin lewat tombol bola dunia. Teks Inggris di dalam `t('...')`
+adalah kuncinya; terjemahan ada di `src/i18n/messages.ts`. `npm test` gagal bila ada teks yang belum diterjemahkan.
+
 ## Struktur
     src/domain     tipe, aturan bisnis, validasi (tanpa DOM)
     src/data       Backend: local.ts (demo) dan cloud.ts (Supabase), draf IndexedDB

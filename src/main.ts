@@ -1,3 +1,5 @@
+import { openLanguage } from './features/language';
+import { locale, t } from './i18n';
 import logoMark from './assets/logo-mark.png';
 import logo from './assets/logo.png';
 import './styles/app.css';
@@ -23,12 +25,12 @@ type Cleanup = () => void;
 type View = (el: HTMLElement, param?: string) => Promise<Cleanup>;
 const PAGES: Record<string, { view: View; label: string; icon: Parameters<typeof icon>[0] }> = {
   dashboard: { view: dashboard, label: 'Dashboard', icon: 'home' },
-  rutinitas: { view: planner, label: 'Rutinitas', icon: 'plan' },
-  pustaka: { view: library, label: 'Pustaka', icon: 'library' },
-  kalender: { view: calendar, label: 'Kalender', icon: 'calendar' },
-  analitik: { view: analytics, label: 'Analitik', icon: 'chart' },
-  profil: { view: profile, label: 'Profil', icon: 'user' },
-  pengaturan: { view: settings, label: 'Pengaturan', icon: 'settings' },
+  rutinitas: { view: planner, label: 'Routines', icon: 'plan' },
+  pustaka: { view: library, label: 'Library', icon: 'library' },
+  kalender: { view: calendar, label: 'Calendar', icon: 'calendar' },
+  analitik: { view: analytics, label: 'Analytics', icon: 'chart' },
+  profil: { view: profile, label: 'Profile', icon: 'user' },
+  pengaturan: { view: settings, label: 'Settings', icon: 'settings' },
 };
 
 // Menu utama (sidebar dan navbar HP). Profil & Pengaturan ada di tombol akun.
@@ -40,6 +42,7 @@ let turn = 0, lastPath = '', lastUser = '';
 
 async function render() {
   const mine = ++turn;
+  document.documentElement.lang = locale();
   const [, page = '', param] = location.hash.split('/');
   const samePage = location.hash === lastPath;
   const scroll = samePage ? scrollY : 0;
@@ -72,14 +75,14 @@ async function render() {
     } else {
       const name = (await data()).profile.display_name;
       const links = (short: boolean) => NAV.map((id) => {
-        const p = PAGES[id]!, label = short && id === 'dashboard' ? 'Beranda' : p.label;
+        const p = PAGES[id]!, label = t(short && id === 'dashboard' ? 'Home' : p.label);
         return html`<a href="#/${id}" aria-label="${label}" ${id === page ? 'aria-current="page"' : ''}>${icon(p.icon)}<span>${label}</span></a>`;
       });
       mount(root, html`<div class="shell"><aside class="side"><a class="logo" href="#/"><img src="${logo}" alt="FORMA" width="${480}"></a>
-        <nav aria-label="Utama">${links(false)}</nav>${accountMenu(name, page, 'side')}</aside>
+        <nav aria-label="${t('Main')}">${links(false)}</nav>${accountMenu(name, page, 'side')}</aside>
         <main id="main" tabindex="-1"><header class="topbar"><a class="logo" href="#/"><img src="${logoMark}" alt="" width="${192}">FORMA</a>${accountMenu(name, page, 'top')}</header>
-        ${backend.mode === 'demo' && html`<p class="demo-note">Mode demo: data hanya tersimpan di browser ini.</p>`}<div class="page"></div></main>
-        <nav class="dock" aria-label="Utama">${links(true)}</nav></div>`);
+        ${backend.mode === 'demo' && html`<p class="demo-note">${t('Demo mode: data is stored only in this browser.')}</p>`}<div class="page"></div></main>
+        <nav class="dock" aria-label="${t('Main')}">${links(true)}</nav></div>`);
       app.replaceChildren(root);
       if (!samePage) $('.page', root).classList.add('enter');
       const unwire = wireAccountMenu(root);
@@ -90,7 +93,7 @@ async function render() {
       if (!samePage) $('#main', root).focus({ preventScroll: true });
     }
   } catch (e) {
-    mount(root, html`<main class="focus"><h1>Halaman tidak bisa dimuat</h1><p>${errorText(e)}</p><button class="btn" onclick="location.reload()">Muat ulang</button></main>`);
+    mount(root, html`<main class="focus"><h1>${t('This page could not load')}</h1><p>${errorText(e)}</p><button class="btn" onclick="location.reload()">${t('Reload')}</button></main>`);
     app.replaceChildren(root);
   }
   if (mine !== turn) return next();
@@ -105,13 +108,14 @@ async function boot() {
     const user = await backend.currentUser().catch(() => null);
     const ok = user && !failed;
     history.replaceState(null, '', location.pathname + (ok ? '#/sandi-baru' : '#/lupa'));
-    if (!ok) toast('Tautan tidak berlaku. Minta yang baru dan buka di browser yang sama.', 'error');
+    if (!ok) toast(t('That link is not valid. Request a new one and open it in the same browser.'), 'error');
   } else if (query.has('masuk')) {
     const user = await backend.currentUser().catch(() => null);
     history.replaceState(null, '', location.pathname + (user ? '#/dashboard' : '#/masuk'));
-    if (!user) toast('Masuk dengan Google belum berhasil. Coba lagi.', 'error');
+    if (!user) toast(t('Google sign-in did not complete. Try again.'), 'error');
   }
   addEventListener('hashchange', () => void render());
+  document.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-lang-open]')) openLanguage(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void render());
   await render();
 }

@@ -17,6 +17,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
     grant usage on schema auth, public to authenticated, anon;`);
   await db.exec(readFileSync('supabase/migrations/0001_forma.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/0002_google_name.sql', 'utf8'));
   await db.exec(`insert into auth.users (id) values ('${A}'), ('${B}')`);
 });
 
@@ -45,6 +46,11 @@ describe('migration Supabase', () => {
     await expect(mutate(id(), 'save_routine', { id: rid, title: 'curi', items: [{ id: id(), exercise_id: bench, planned_sets: 1, rest_seconds: 0, origin: 'global' }] })).rejects.toThrow(/forbidden/);
     await expect(mutate(id(), 'save_exercise', { id: bench, name: 'x', muscle: 'Dada', metric_kind: 'reps_load', expected_revision: 1 })).rejects.toThrow(/forbidden/);
     await expect(db.exec(`update public.routines set title = 'x'`)).rejects.toThrow(/permission/);
+  });
+  it('nama pengguna Google dipakai sebagai nama tampilan', async () => {
+    await db.exec(`reset role; insert into auth.users (id, raw_user_meta_data) values ('33333333-3333-4333-8333-333333333333', '{"full_name":"Fitra"}')`);
+    const r = await db.query<{ display_name: string }>(`select display_name from public.profiles where user_id = '33333333-3333-4333-8333-333333333333'`);
+    expect(r.rows[0]!.display_name).toBe('Fitra');
   });
   it('hapus akun membersihkan data', async () => {
     await as(A);

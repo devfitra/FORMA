@@ -1,3 +1,4 @@
+import { muscleName, t } from '../i18n';
 import { act, data } from '../app/store';
 import { uid } from '../domain/rules';
 import type { Exercise, Routine } from '../domain/types';
@@ -10,8 +11,8 @@ import { beginWorkout } from './workout';
 /** Pemilih latihan dengan pencarian; dipakai planner dan layar latihan. */
 export function pickExercise(all: Exercise[], onPick: (e: Exercise) => void) {
   const list = all.filter((e) => !e.archived).sort((a, b) => a.name.localeCompare(b.name));
-  const d = dialog('Tambah latihan', html`<label class="sr" for="q">Cari latihan</label><input id="q" type="search" placeholder="Cari nama atau otot">
-    <ul class="list pick">${list.map((e) => html`<li data-q="${(e.name + ' ' + e.muscle).toLowerCase()}"><button data-id="${e.id}"><strong>${e.name}</strong><span>${e.muscle}, ${e.metric_kind === 'duration' ? 'durasi' : 'repetisi & beban'}</span></button></li>`)}</ul>`);
+  const d = dialog(t('Add exercise'), html`<label class="sr" for="q">${t('Search exercises')}</label><input id="q" type="search" placeholder="${t('Search by name or muscle')}">
+    <ul class="list pick">${list.map((e) => html`<li data-q="${(e.name + ' ' + muscleName(e.muscle)).toLowerCase()}"><button data-id="${e.id}"><strong>${e.name}</strong><span>${muscleName(e.muscle)}, ${t(e.metric_kind === 'duration' ? 'duration' : 'reps & load')}</span></button></li>`)}</ul>`);
   const q = $<HTMLInputElement>('#q', d.el);
   q.addEventListener('input', () => $$('.pick li', d.el).forEach((li) => { li.hidden = !li.dataset.q!.includes(q.value.toLowerCase()); }));
   $('.pick', d.el).addEventListener('click', (ev) => {
@@ -30,31 +31,31 @@ export async function planner(root: HTMLElement, id?: string) {
     : isNew ? { id: uid(), owner_id: db.profile.user_id, title: '', archived: false, items: [] } : null;
   let dirty = false;
 
-  mount(root, html`<div class="between head"><h1 class="page-title">Rutinitas</h1><a class="btn" href="#/rutinitas/baru">${icon('plus')} Rutinitas baru</a></div>
+  mount(root, html`<div class="between head"><h1 class="page-title">${t('Routines')}</h1><a class="btn" href="#/rutinitas/baru">${icon('plus')} ${t('New routine')}</a></div>
     <div class="planner ${form ? 'editing' : ''}">
-      <aside>${routines.length ? html`<ul class="list routines">${routines.map((r) => html`<li class="${r.id === id ? 'on' : ''}"><a href="#/rutinitas/${r.id}" ${r.id === id ? 'aria-current="true"' : ''}><strong>${r.title}</strong><span>${r.items.length} latihan, ${r.items.reduce((a, i) => a + i.planned_sets, 0)} set</span></a></li>`)}</ul>`
-        : html`<p class="empty">Belum ada rutinitas. Buat yang pertama, misalnya “Push Day”.</p>`}</aside>
+      <aside>${routines.length ? html`<ul class="list routines">${routines.map((r) => html`<li class="${r.id === id ? 'on' : ''}"><a href="#/rutinitas/${r.id}" ${r.id === id ? 'aria-current="true"' : ''}><strong>${r.title}</strong><span>${t('Exercises: {a}, sets: {b}', { a: r.items.length, b: r.items.reduce((x, i) => x + i.planned_sets, 0) })}</span></a></li>`)}</ul>`
+        : html`<p class="empty">${t('No routines yet. Create your first, for example “Push Day”.')}</p>`}</aside>
       <section class="editor"></section>
     </div>`);
   const editor = $('.editor', root);
 
   const draw = () => {
-    if (!form) { mount(editor, html`<p class="empty">Pilih rutinitas di daftar untuk melihat atau mengubahnya.</p>`); return; }
-    mount(editor, html`<a class="back" href="#/rutinitas">${icon('left')} Daftar rutinitas</a>
-      <label>Nama rutinitas<input id="title" maxlength="60" value="${form.title}" placeholder="Push Day"></label>
+    if (!form) { mount(editor, html`<p class="empty">${t('Pick a routine from the list to view or edit it.')}</p>`); return; }
+    mount(editor, html`<a class="back" href="#/rutinitas">${icon('left')} ${t('All routines')}</a>
+      <label>${t('Routine name')}<input id="title" maxlength="60" value="${form.title}" placeholder="Push Day"></label>
       <ol class="items">${form.items.map((it, i) => {
         const e = db.exercises.find((x) => x.id === it.exercise_id);
-        return html`<li data-i="${i}"><div class="between"><strong>${e?.name ?? 'Latihan'}${e?.archived && ' (diarsipkan)'}</strong>
-          <span class="row tight"><button class="iconbtn" data-act="up" aria-label="Naikkan" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
-          <button class="iconbtn" data-act="down" aria-label="Turunkan" ${i === form.items.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
-          <button class="iconbtn" data-act="remove" aria-label="Hapus">${icon('x')}</button></span></div>
-          <div class="row"><label>Set<input type="number" data-f="planned_sets" min="1" max="20" value="${it.planned_sets}"></label>
-          <label>Istirahat (detik)<input type="number" data-f="rest_seconds" min="0" max="900" step="15" value="${it.rest_seconds}"></label></div></li>`;
+        return html`<li data-i="${i}"><div class="between"><strong>${e?.name ?? t('Exercise')}${e?.archived && ` ${t('(archived)')}`}</strong>
+          <span class="row tight"><button class="iconbtn" data-act="up" aria-label="${t('Move up')}" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
+          <button class="iconbtn" data-act="down" aria-label="${t('Move down')}" ${i === form.items.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
+          <button class="iconbtn" data-act="remove" aria-label="${t('Remove')}">${icon('x')}</button></span></div>
+          <div class="row"><label>${t('Sets')}<input type="number" data-f="planned_sets" min="1" max="20" value="${it.planned_sets}"></label>
+          <label>${t('Rest (seconds)')}<input type="number" data-f="rest_seconds" min="0" max="900" step="15" value="${it.rest_seconds}"></label></div></li>`;
       })}</ol>
-      <button class="btn ghost wide" data-act="add">${icon('plus')} Tambah latihan</button>
+      <button class="btn ghost wide" data-act="add">${icon('plus')} ${t('Add exercise')}</button>
       <div class="row end actions">
-        ${saved && html`<button class="btn ghost" data-act="archive">Arsipkan</button><button class="btn ghost" data-act="start">${icon('play')} Mulai latihan</button>`}
-        <button class="btn" data-act="save">Simpan rutinitas</button></div>`);
+        ${saved && html`<button class="btn ghost" data-act="archive">${t('Archive')}</button><button class="btn ghost" data-act="start">${icon('play')} ${t('Start workout')}</button>`}
+        <button class="btn" data-act="save">${t('Save routine')}</button></div>`);
   };
   draw();
   editor.addEventListener('input', (ev) => {
@@ -82,17 +83,17 @@ export async function planner(root: HTMLElement, id?: string) {
     }),
     save: (b) => {
       (b as HTMLButtonElement).disabled = true;
-      void act({ op: 'save_routine', payload: { id: form!.id, title: form!.title, items: form!.items } }, 'Rutinitas disimpan.', `#/rutinitas/${form!.id}`)
+      void act({ op: 'save_routine', payload: { id: form!.id, title: form!.title, items: form!.items } }, t('Routine saved.'), `#/rutinitas/${form!.id}`)
         .then(() => { (b as HTMLButtonElement).disabled = false; });
     },
     archive: async () => {
-      if (await confirmDialog('Arsipkan rutinitas?', 'Jadwal mendatangnya dibatalkan. Riwayat latihan tetap aman.', 'Arsipkan')) {
-        await act({ op: 'archive_routine', payload: { id: form!.id } }, 'Rutinitas diarsipkan.', '#/rutinitas');
+      if (await confirmDialog(t('Archive this routine?'), t('Upcoming schedules are cancelled. Your workout history stays.'), t('Archive'))) {
+        await act({ op: 'archive_routine', payload: { id: form!.id } }, t('Routine archived.'), '#/rutinitas');
         go('#/rutinitas');
       }
     },
     start: () => {
-      if (dirty) toast('Simpan perubahan dulu sebelum memulai.', 'error');
+      if (dirty) toast(t('Save your changes before starting.'), 'error');
       else void beginWorkout(db, { routineId: form!.id });
     },
   });

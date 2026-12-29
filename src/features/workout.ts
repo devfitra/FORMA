@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { clock, n } from '../app/format';
 import { data, resetStore } from '../app/store';
 import { backend } from '../data';
@@ -31,14 +32,14 @@ function entry(db: Snapshot, e: Exercise, sets: number, rest: number): DraftEntr
 export async function beginWorkout(db: Snapshot, from: { routineId?: string; scheduleId?: string }) {
   try {
     if (await loadDraft(db.profile.user_id)) {
-      toast('Selesaikan atau buang latihan yang sedang berjalan dulu.');
+      toast(t('Finish or discard the workout in progress first.'));
       go('#/latihan');
       return;
     }
     const sch = db.schedules.find((s) => s.id === from.scheduleId);
     const routine = db.routines.find((r) => r.id === (sch?.routine_id ?? from.routineId));
     const draft: Draft = {
-      session_id: uid(), owner_id: db.profile.user_id, schedule_id: sch?.id ?? null, title: routine?.title ?? 'Latihan bebas',
+      session_id: uid(), owner_id: db.profile.user_id, schedule_id: sch?.id ?? null, title: routine?.title ?? t('Free workout'),
       started_at: new Date().toISOString(), pending: null,
       entries: (routine?.items ?? []).flatMap((it) => {
         const e = db.exercises.find((x) => x.id === it.exercise_id);
@@ -48,7 +49,7 @@ export async function beginWorkout(db: Snapshot, from: { routineId?: string; sch
     await saveDraft(draft);
     go('#/latihan');
   } catch (e) {
-    toast(`Latihan belum bisa dimulai: ${errorText(e)}`, 'error');
+    toast(t('Could not start the workout: {msg}', { msg: errorText(e) }), 'error');
   }
 }
 
@@ -57,11 +58,11 @@ export async function workout(root: HTMLElement) {
   const me = db.profile.user_id;
   let draft: Draft | undefined;
   try { draft = await loadDraft(me); } catch {
-    mount(root, html`<main class="focus"><h1>Draf tidak bisa dibaca</h1><p>Penyimpanan browser menolak akses. Muat ulang halaman; datanya tidak kami timpa.</p><a class="btn" href="#/dashboard">Kembali ke dashboard</a></main>`);
+    mount(root, html`<main class="focus"><h1>${t('The draft cannot be read')}</h1><p>${t('Browser storage refused access. Reload the page; we will not overwrite your data.')}</p><a class="btn" href="#/dashboard">${t('Back to dashboard')}</a></main>`);
     return () => undefined;
   }
   if (!draft) {
-    mount(root, html`<main class="focus"><h1>Tidak ada latihan berjalan</h1><p>Mulai dari dashboard, rutinitas, atau kalender.</p><a class="btn" href="#/dashboard">Kembali ke dashboard</a></main>`);
+    mount(root, html`<main class="focus"><h1>${t('No workout in progress')}</h1><p>${t('Start one from the dashboard, a routine, or the calendar.')}</p><a class="btn" href="#/dashboard">${t('Back to dashboard')}</a></main>`);
     return () => undefined;
   }
   const d = draft;
@@ -71,7 +72,7 @@ export async function workout(root: HTMLElement) {
   const status = (ok: boolean) => {
     const el = root.querySelector('.save-status');
     if (!el) return;
-    el.textContent = ok ? 'Draf tersimpan di perangkat' : 'Draf GAGAL disimpan. Jangan tutup halaman ini.';
+    el.textContent = t(ok ? 'Draft saved on this device' : 'Draft NOT saved. Do not close this page.');
     el.classList.toggle('bad', !ok);
   };
   const persist = () => saveDraft(d).then(() => status(true), () => status(false));
@@ -83,44 +84,44 @@ export async function workout(root: HTMLElement) {
     const records = draftRecords(d, db.sessions, wu);
     mount(root, html`<main class="focus">
       <header class="focusbar">
-        <a class="back" href="#/dashboard">${icon('left')} Dashboard</a>
-        <span class="timer" aria-label="Durasi latihan">00:00</span>
-        <button class="btn" data-act="finish">${d.pending ? 'Coba simpan lagi' : 'Selesai'}</button>
-        <div class="progress" role="progressbar" aria-label="Set selesai" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div>
+        <a class="back" href="#/dashboard">${icon('left')} ${t('Dashboard')}</a>
+        <span class="timer" aria-label="${t('Workout duration')}">00:00</span>
+        <button class="btn" data-act="finish">${t(d.pending ? 'Try saving again' : 'Finish')}</button>
+        <div class="progress" role="progressbar" aria-label="${t('Sets completed')}" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div>
       </header>
       <h1>${d.title}</h1>
-      <p class="save-status" role="status">Draf tersimpan di perangkat</p>
-      ${d.pending && html`<div class="warn" role="alert"><p><strong>Belum dikonfirmasi tersimpan.</strong> Hasilmu aman di perangkat ini dan dikunci sampai server menjawab.</p><button class="btn small ghost" data-act="unlock">Ubah lagi</button></div>`}
+      <p class="save-status" role="status">${t('Draft saved on this device')}</p>
+      ${d.pending && html`<div class="warn" role="alert"><p><strong>${t('Not confirmed as saved yet.')}</strong> ${t('Your results are safe on this device and locked until the server answers.')}</p><button class="btn small ghost" data-act="unlock">${t('Edit again')}</button></div>`}
       ${d.entries.map((e, ei) => {
         const timed = e.metric_kind === 'duration';
         return html`<section class="entry" data-e="${ei}">
-          <div class="between"><h2>${e.name}</h2><button class="iconbtn" data-act="removeEntry" aria-label="Hapus ${e.name}" ${lock}>${icon('x')}</button></div>
-          <div class="sethead"><span>Set</span><span>${timed ? 'Detik' : `Beban (${wu})`}</span><span>${timed ? `Jarak (${du})` : 'Repetisi'}</span><span></span></div>
+          <div class="between"><h2>${e.name}</h2><button class="iconbtn" data-act="removeEntry" aria-label="${t('Remove {name}', { name: e.name })}" ${lock}>${icon('x')}</button></div>
+          <div class="sethead"><span>${t('Set')}</span><span>${timed ? t('Seconds') : t('Load ({unit})', { unit: wu })}</span><span>${timed ? t('Distance ({unit})', { unit: du }) : t('Reps')}</span><span></span></div>
           ${e.sets.map((s, si) => html`<div class="setrow ${s.done ? 'done' : ''} ${records.has(s.id) ? 'is-pr' : ''}" data-s="${si}">
-            <span>${records.has(s.id) ? html`<b class="prmark">Rekor</b>` : si + 1}</span>
-            <input inputmode="decimal" data-f="${timed ? 'duration' : 'load'}" value="${timed ? s.duration : s.load}" aria-label="${timed ? 'Durasi detik' : 'Beban'} set ${si + 1} ${e.name}" ${s.done || d.pending ? 'readonly' : ''}>
-            <input inputmode="decimal" data-f="${timed ? 'distance' : 'reps'}" value="${timed ? s.distance : s.reps}" aria-label="${timed ? 'Jarak' : 'Repetisi'} set ${si + 1} ${e.name}" ${s.done || d.pending ? 'readonly' : ''}>
-            <button class="check" data-act="toggle" aria-pressed="${s.done}" aria-label="Selesaikan set ${si + 1} ${e.name}" ${lock}>${icon('check')}</button>
+            <span>${records.has(s.id) ? html`<b class="prmark">${t('Record')}</b>` : si + 1}</span>
+            <input inputmode="decimal" data-f="${timed ? 'duration' : 'load'}" value="${timed ? s.duration : s.load}" aria-label="${t(timed ? 'Duration in seconds, set {n} {name}' : 'Load, set {n} {name}', { n: si + 1, name: e.name })}" ${s.done || d.pending ? 'readonly' : ''}>
+            <input inputmode="decimal" data-f="${timed ? 'distance' : 'reps'}" value="${timed ? s.distance : s.reps}" aria-label="${t(timed ? 'Distance, set {n} {name}' : 'Reps, set {n} {name}', { n: si + 1, name: e.name })}" ${s.done || d.pending ? 'readonly' : ''}>
+            <button class="check" data-act="toggle" aria-pressed="${s.done}" aria-label="${t('Complete set {n} {name}', { n: si + 1, name: e.name })}" ${lock}>${icon('check')}</button>
           </div>`)}
-          <div class="row tight"><button class="btn small ghost" data-act="addSet" ${lock}>Tambah set</button>
-          ${e.sets.length > 1 && html`<button class="btn small ghost" data-act="removeSet" ${lock}>Hapus set terakhir</button>`}</div>
+          <div class="row tight"><button class="btn small ghost" data-act="addSet" ${lock}>${t('Add set')}</button>
+          ${e.sets.length > 1 && html`<button class="btn small ghost" data-act="removeSet" ${lock}>${t('Remove last set')}</button>`}</div>
         </section>`;
       })}
-      ${!d.entries.length && html`<p class="empty">Tambahkan latihan pertama untuk mulai mencatat.</p>`}
-      <button class="btn ghost wide" data-act="add" ${lock}>${icon('plus')} Tambah latihan</button>
-      <button class="link danger" data-act="abandon" ${lock}>Akhiri tanpa menyelesaikan</button>
-      <div class="rest" hidden><div class="fill"></div><span>Istirahat <strong></strong></span><span class="row tight"><button data-act="more">+15 dtk</button><button data-act="skip">Lewati</button></span><span class="sr" aria-live="assertive"></span></div>
+      ${!d.entries.length && html`<p class="empty">${t('Add your first exercise to start logging.')}</p>`}
+      <button class="btn ghost wide" data-act="add" ${lock}>${icon('plus')} ${t('Add exercise')}</button>
+      <button class="link danger" data-act="abandon" ${lock}>${t('End without finishing')}</button>
+      <div class="rest" hidden><div class="fill"></div><span>${t('Rest')} <strong></strong></span><span class="row tight"><button data-act="more">${t('+15 sec')}</button><button data-act="skip">${t('Skip')}</button></span><span class="sr" aria-live="assertive"></span></div>
     </main>`);
     tick();
   };
 
   function tick() {
-    const t = root.querySelector('.timer');
-    if (t) t.textContent = clock((Date.now() - +new Date(d.started_at)) / 1000);
+    const timer = root.querySelector('.timer');
+    if (timer) timer.textContent = clock((Date.now() - +new Date(d.started_at)) / 1000);
     const box = root.querySelector<HTMLElement>('.rest');
     if (!box) return;
     const left = Math.ceil((restEnd - Date.now()) / 1000);
-    if (restEnd && left <= 0) { restEnd = 0; $('[aria-live]', box).textContent = 'Istirahat selesai.'; toast('Istirahat selesai. Lanjut set berikutnya.'); navigator.vibrate?.(200); }
+    if (restEnd && left <= 0) { restEnd = 0; $('[aria-live]', box).textContent = t('Rest is over.'); toast(t('Rest is over. On to the next set.')); navigator.vibrate?.(200); }
     box.hidden = !restEnd;
     if (restEnd) { $('strong', box).textContent = clock(left); $('.fill', box).style.width = `${Math.min(100, (left / restTotal) * 100)}%`; }
   }
@@ -150,10 +151,10 @@ export async function workout(root: HTMLElement) {
   async function done(completed: boolean) {
     const sets = d.pending?.op === 'save_session' ? d.pending.payload.sets : [];
     const records = completed ? draftRecords(d, db.sessions, wu).size : 0;
-    await clearDraft(me).catch(() => toast('Tersimpan, tetapi draf lokal belum terhapus.', 'error'));
+    await clearDraft(me).catch(() => toast(t('Saved, but the local draft was not removed.'), 'error'));
     resetStore();
     if (completed) celebrate();
-    toast(completed ? `Sesi tersimpan: ${sets.length} set, ${n(fromKg(sets.reduce((a, s) => a + (s.reps ?? 0) * (s.load_kg ?? 0), 0), wu))} ${wu}.${records ? ` ${records} rekor baru!` : ''}` : 'Sesi diakhiri.');
+    toast(completed ? t('Session saved: {sets} sets, {volume} {unit}.', { sets: sets.length, volume: n(fromKg(sets.reduce((a, s) => a + (s.reps ?? 0) * (s.load_kg ?? 0), 0), wu)), unit: wu }) + (records ? ` ${t('New records: {n}!', { n: records })}` : '') : t('Session ended.'));
     go('#/dashboard');
   }
 
@@ -181,14 +182,14 @@ export async function workout(root: HTMLElement) {
       } else { s.done = false; restEnd = 0; }
       redraw();
       const record = s.done && draftRecords(d, db.sessions, wu).get(s.id);
-      if (record) toast(`Rekor baru ${e.name}: ${record === 'load' ? `${n(num(s.load))} ${wu}` : record === 'reps' ? `${n(num(s.reps))} repetisi` : clock(num(s.duration))}!`);
+      if (record) toast(t('New record for {name}: {value}!', { name: e.name, value: record === 'load' ? `${n(num(s.load))} ${wu}` : record === 'reps' ? t('{n} reps', { n: n(num(s.reps)) }) : clock(num(s.duration)) }));
       if (s.done) root.querySelector(`.entry[data-e="${d.entries.indexOf(e)}"] .setrow[data-s="${e.sets.indexOf(s)}"]`)?.classList.add('just-done');
     },
     addSet: (b) => { const e = d.entries[at(b)]!; e.sets.push({ ...(e.sets[e.sets.length - 1] ?? blank()), id: uid(), done: false }); redraw(); },
     removeSet: (b) => { d.entries[at(b)]!.sets.pop(); redraw(); },
     removeEntry: async (b) => {
       const i = at(b);
-      if (await confirmDialog(`Hapus ${d.entries[i]!.name}?`, 'Set yang sudah dicatat untuk latihan ini ikut terhapus.', 'Hapus')) { d.entries.splice(i, 1); redraw(); }
+      if (await confirmDialog(t('Remove {name}?', { name: d.entries[i]!.name }), t('Sets already logged for this exercise are removed too.'), t('Remove'))) { d.entries.splice(i, 1); redraw(); }
     },
     add: () => pickExercise(db.exercises, (e) => { d.entries.push(entry(db, e, 3, db.preferences.default_rest_seconds)); redraw(); }),
     more: () => { restEnd += 15000; restTotal += 15; tick(); },
@@ -198,12 +199,12 @@ export async function workout(root: HTMLElement) {
       if (d.pending) return void save('completed');
       const n_ = d.entries.flatMap((e) => e.sets);
       const checked = n_.filter((s) => s.done).length;
-      if (!checked) return toast('Centang minimal satu set sebelum menyelesaikan.', 'error');
-      if (checked < n_.length && !(await confirmDialog('Selesaikan latihan?', `${n_.length - checked} set belum dicentang dan tidak akan disimpan.`, 'Selesaikan'))) return;
+      if (!checked) return toast(t('Check off at least one set before finishing.'), 'error');
+      if (checked < n_.length && !(await confirmDialog(t('Finish workout?'), t('Unchecked sets will not be saved: {n}.', { n: n_.length - checked }), t('Finish')))) return;
       await save('completed');
     },
     abandon: async () => {
-      if (await confirmDialog('Akhiri tanpa menyelesaikan?', 'Sesi dicatat sebagai ditinggalkan dan tidak dihitung di analitik.', 'Akhiri sesi')) await save('abandoned');
+      if (await confirmDialog(t('End without finishing?'), t('The session is marked abandoned and left out of analytics.'), t('End session'))) await save('abandoned');
     },
   });
   return () => { clearInterval(timer); root.removeEventListener('input', input); off(); };

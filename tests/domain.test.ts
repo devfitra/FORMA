@@ -37,8 +37,8 @@ describe('aturan domain', () => {
   it('CAS menolak revisi lama dan latihan global', () => {
     const save = (rev: number | null, id = 'x') => ({ mutation_id: 'm', op: 'save_exercise' as const, payload: { id, name: 'Curl', muscle: 'Lengan' as const, metric_kind: 'reps_load' as const, expected_revision: rev } });
     const db = applyMutation(empty(), save(null));
-    expect(() => applyMutation(db, save(9))).toThrow(/diubah/);
-    expect(() => applyMutation(empty(), save(1, CATALOG[0]!.id))).toThrow(/global/);
+    expect(() => applyMutation(db, save(9))).toThrow(/changed/);
+    expect(() => applyMutation(empty(), save(1, CATALOG[0]!.id))).toThrow(/Built-in/);
   });
 });
 

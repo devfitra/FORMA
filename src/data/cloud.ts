@@ -1,7 +1,27 @@
+import { t } from '../i18n';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DomainError } from '../domain/reducer';
 import type { Mutation, Snapshot } from '../domain/types';
 import { type Backend, UncertainError, type User } from './backend';
+
+/** Pesan dari fungsi SQL berbahasa Indonesia; dipetakan ke kunci terjemahan. */
+export const SQL_MESSAGES: Record<string, string> = {
+  'Silakan masuk lagi.': 'Your session ended. Please log in again.',
+  'ID mutasi dipakai untuk data berbeda.': 'This mutation ID was used for different data.',
+  'Latihan ini tidak bisa diubah.': 'This exercise cannot be changed.',
+  'Latihan sudah diubah di tempat lain.': 'The exercise was changed elsewhere.',
+  'Jenis metrik tidak bisa diubah.': 'The tracking type cannot be changed.',
+  'Latihan tidak bisa diarsipkan. Muat ulang.': 'The exercise cannot be archived. Reload.',
+  'Rutinitas berisi 1–30 latihan.': 'A routine holds 1–30 exercises.',
+  'Rutinitas bukan milikmu.': 'This routine is not yours.',
+  'Ada latihan yang tidak tersedia.': 'Some exercise is not available.',
+  'Rutinitas tidak ditemukan.': 'Routine not found.',
+  'Rutinitas tidak tersedia.': 'Routine not available.',
+  'Hanya jadwal aktif yang bisa dibatalkan.': 'Only an active schedule can be cancelled.',
+  'Sesi ini sudah tersimpan.': 'This session is already saved.',
+  'Centang minimal satu set.': 'Check off at least one set.',
+  'Operasi tidak dikenal.': 'Unknown operation.',
+};
 
 export class CloudBackend implements Backend {
   readonly mode = 'cloud' as const;
@@ -21,7 +41,7 @@ export class CloudBackend implements Backend {
   }
   async signIn(email: string, password: string) {
     const { data, error } = await this.sb.auth.signInWithPassword({ email, password });
-    if (error) throw new DomainError('auth', error.code === 'email_not_confirmed' ? 'Email belum dikonfirmasi. Cek kotak masukmu.' : error.code === 'invalid_credentials' ? 'Email atau kata sandi salah.' : error.message);
+    if (error) throw new DomainError('auth', error.code === 'email_not_confirmed' ? t('Email not confirmed yet. Check your inbox.') : error.code === 'invalid_credentials' ? t('Wrong email or password.') : error.message);
     return this.toUser(data.user);
   }
   async signInWithGoogle() {
@@ -34,11 +54,11 @@ export class CloudBackend implements Backend {
   async signOut() { await this.sb.auth.signOut(); }
   async requestPasswordReset(email: string) {
     const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/?reset=1` });
-    if (error) throw new DomainError('auth', error.status === 429 ? 'Terlalu banyak permintaan. Coba lagi nanti.' : error.message);
+    if (error) throw new DomainError('auth', error.status === 429 ? t('Too many requests. Try again later.') : error.message);
   }
   async updatePassword(password: string) {
     const { error } = await this.sb.auth.updateUser({ password });
-    if (error) throw new DomainError('auth', error.code === 'same_password' ? 'Kata sandi baru harus berbeda dari yang lama.' : error.message);
+    if (error) throw new DomainError('auth', error.code === 'same_password' ? t('The new password must be different from the old one.') : error.message);
   }
 
   /** Ambil semua baris bertahap (PostgREST membatasi jumlah baris per permintaan). */
@@ -46,7 +66,7 @@ export class CloudBackend implements Backend {
     const out: T[] = [];
     for (let from = 0; ; from += 500) {
       const { data, error } = await this.sb.from(table).select(select).order(table === 'profiles' || table === 'workout_preferences' ? 'user_id' : 'id').range(from, from + 499);
-      if (error) throw new Error('Gagal memuat data dari server: ' + error.message);
+      if (error) throw new Error(t('Could not load data from the server: {msg}', { msg: error.message }));
       out.push(...(data as T[]));
       if (data.length < 500) return out;
     }
@@ -60,7 +80,7 @@ export class CloudBackend implements Backend {
       this.all<Snapshot['schedules'][number]>('schedules'),
       this.all<Snapshot['sessions'][number]>('workout_sessions', '*, sets(*)'),
     ]);
-    if (!profiles[0] || !preferences[0]) throw new Error('Profil belum siap. Pastikan migration sudah dijalankan.');
+    if (!profiles[0] || !preferences[0]) throw new Error(t('Your profile is not ready. Make sure the migration has been run.'));
     routines.forEach((r) => r.items.sort((a, b) => (a as unknown as { position: number }).position - (b as unknown as { position: number }).position));
     sessions.forEach((s) => s.sets.sort((a, b) => a.position - b.position));
     schedules.forEach((s) => { s.time = s.time?.slice(0, 5) ?? null; });
@@ -69,9 +89,9 @@ export class CloudBackend implements Backend {
   private async rpc(name: string, args?: Record<string, unknown>) {
     const { error, status } = await this.sb.rpc(name, args);
     if (!error) return;
-    if (status === 0 || status >= 500) throw new UncertainError('Server belum mengonfirmasi. Coba lagi saat jaringan stabil.');
+    if (status === 0 || status >= 500) throw new UncertainError(t('The server has not confirmed yet. Try again on a stable connection.'));
     const m = /^FORMA:(\w+):(.*)$/.exec(error.message);
-    throw new DomainError(m?.[1] ?? 'server', m?.[2] ?? error.message);
+    throw new DomainError(m?.[1] ?? 'server', m ? t(SQL_MESSAGES[m[2]!] ?? m[2]!) : error.message);
   }
   async mutate(m: Mutation) { await this.rpc('forma_mutate', { p_mutation_id: m.mutation_id, p_op: m.op, p_payload: m.payload }); }
   async deleteAccount() {

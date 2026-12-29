@@ -1,10 +1,11 @@
+import { muscleName, t } from '../i18n';
 import { clock, dayLabel, minutes, n, weight } from '../app/format';
 import { data } from '../app/store';
 import { addDays, completedSessions, dateKey, fromKg, fromMeters, personalRecords, sessionVolume, weekStart } from '../domain/rules';
 import { MUSCLES, type Session, type SetRecord } from '../domain/types';
 import { $, $$, html, mount, onAct } from '../ui/html';
 
-const TABS = [['progress', 'Progres'], ['history', 'Riwayat'], ['pr', 'Rekor'], ['stats', 'Statistik']] as const;
+const TABS = [['progress', 'Progress'], ['history', 'History'], ['pr', 'Records'], ['stats', 'Stats']] as const;
 let tab: string = 'progress';
 let chosen = '';
 
@@ -34,18 +35,18 @@ export async function analytics(root: HTMLElement) {
       label: dayLabel(key(s), { day: 'numeric', month: 'numeric' }),
       value: Math.max(...s.sets.filter((x) => x.exercise_id === chosen).map((x) => (timed ? x.duration_s ?? 0 : fromKg(x.load_kg ?? 0, wu)))),
     }));
-    return html`<h2>Volume per minggu (${wu})</h2>
+    return html`<h2>${t('Volume per week ({unit})', { unit: wu })}</h2>
       ${bars(weeks.map((w) => ({ label: dayLabel(w, { day: 'numeric', month: 'numeric' }), value: Math.round(fromKg(done.filter((s) => weekStart(key(s)) === w).reduce((a, s) => a + sessionVolume(s), 0), wu)) })), wu)}
-      <div class="between"><h2>${timed ? 'Durasi terlama' : 'Beban tertinggi'} per sesi (${timed ? 'detik' : wu})</h2>
-      <label class="inline">Latihan<select id="ex">${exercises.map((e) => html`<option value="${e.exercise_id}" ${e.exercise_id === chosen ? 'selected' : ''}>${e.exercise_name}</option>`)}</select></label></div>
-      ${bars(trend, timed ? 'detik' : wu)}`;
+      <div class="between"><h2>${t(timed ? 'Longest duration per session' : 'Heaviest load per session')} (${timed ? t('seconds') : wu})</h2>
+      <label class="inline">${t('Exercise')}<select id="ex">${exercises.map((e) => html`<option value="${e.exercise_id}" ${e.exercise_id === chosen ? 'selected' : ''}>${e.exercise_name}</option>`)}</select></label></div>
+      ${bars(trend, timed ? t('seconds') : wu)}`;
   };
   const history = () => html`${done.map((s) => html`<details><summary><strong>${s.title}</strong><span>${dayLabel(key(s), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${minutes(s.started_at, s.ended_at)}</span><span class="num">${weight(sessionVolume(s), p)}</span></summary>
     ${[...new Set(s.sets.map((x) => x.exercise_id))].map((id) => { const sets = s.sets.filter((x) => x.exercise_id === id); return html`<div class="hist"><strong>${sets[0]!.exercise_name}</strong><ol>${sets.map((x) => html`<li>${describe(x)}</li>`)}</ol></div>`; })}</details>`)}`;
-  const KIND = { load: 'Beban tertinggi', reps: 'Repetisi terbanyak', duration: 'Durasi terlama', volume: 'Volume set terbaik' };
+  const KIND = { load: t('Heaviest load'), reps: t('Most reps'), duration: t('Longest duration'), volume: t('Best set volume') };
   const pr = () => {
     const all = personalRecords(db.sessions);
-    return html`<p class="muted">Rekor diambil dari set yang benar-benar tercatat.</p><ul class="grid">${[...new Set(all.map((r) => r.exercise_id))].map((id) => {
+    return html`<p class="muted">${t('Records come only from sets you actually logged.')}</p><ul class="grid">${[...new Set(all.map((r) => r.exercise_id))].map((id) => {
       const rs = all.filter((r) => r.exercise_id === id);
       return html`<li><strong>${rs[0]!.name}</strong>${rs.map((r) => html`<div class="pr"><span>${KIND[r.kind]}</span><b>${r.kind === 'duration' ? clock(r.value) : r.kind === 'reps' ? n(r.value) : weight(r.value, p)}</b><span>${dayLabel(dateKey(new Date(r.at), p.timezone), { day: 'numeric', month: 'short' })}</span></div>`)}</li>`;
     })}</ul>`;
@@ -54,21 +55,21 @@ export async function analytics(root: HTMLElement) {
     const sets = done.flatMap((s) => s.sets);
     const per = MUSCLES.map((m) => ({ m, c: sets.filter((x) => x.muscle === m).length })).filter((x) => x.c).sort((a, b) => b.c - a.c);
     return html`<dl class="stats">
-      <div><dt>Sesi selesai</dt><dd>${n(done.length)}</dd></div><div><dt>Total set</dt><dd>${n(sets.length)}</dd></div>
-      <div><dt>Total volume</dt><dd>${weight(done.reduce((a, s) => a + sessionVolume(s), 0), p)}</dd></div>
-      <div><dt>Waktu latihan</dt><dd>${n(done.reduce((a, s) => a + (+new Date(s.ended_at) - +new Date(s.started_at)), 0) / 3600000)} jam</dd></div></dl>
-      <h2>Set per kelompok otot</h2><ul class="hbars">${per.map((x) => html`<li><span>${x.m}</span><i style="width:${(x.c / per[0]!.c) * 100}%"></i><b>${x.c}</b></li>`)}</ul>`;
+      <div><dt>${t('Sessions completed')}</dt><dd>${n(done.length)}</dd></div><div><dt>${t('Total sets')}</dt><dd>${n(sets.length)}</dd></div>
+      <div><dt>${t('Total volume')}</dt><dd>${weight(done.reduce((a, s) => a + sessionVolume(s), 0), p)}</dd></div>
+      <div><dt>${t('Training time')}</dt><dd>${t('{n} hr', { n: n(done.reduce((a, s) => a + (+new Date(s.ended_at) - +new Date(s.started_at)), 0) / 3600000) })}</dd></div></dl>
+      <h2>${t('Sets per muscle group')}</h2><ul class="hbars">${per.map((x) => html`<li><span>${muscleName(x.m)}</span><i style="width:${(x.c / per[0]!.c) * 100}%"></i><b>${x.c}</b></li>`)}</ul>`;
   };
   const views: Record<string, () => unknown> = { progress, history, pr, stats };
 
-  mount(root, html`<h1 class="page-title">Analitik</h1>
-    <div role="tablist" aria-label="Analitik" class="tabs">${TABS.map(([id, label]) => html`<button role="tab" id="t-${id}" aria-controls="panel" data-act="tab" data-v="${id}">${label}</button>`)}</div>
+  mount(root, html`<h1 class="page-title">${t('Analytics')}</h1>
+    <div role="tablist" aria-label="${t('Analytics')}" class="tabs">${TABS.map(([id, label]) => html`<button role="tab" id="t-${id}" aria-controls="panel" data-act="tab" data-v="${id}">${t(label)}</button>`)}</div>
     <div id="panel" role="tabpanel" tabindex="0"></div>`);
   const draw = () => {
     $$('[role=tab]', root).forEach((b) => { const on = b.dataset.v === tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
     const panel = $('#panel', root);
     panel.setAttribute('aria-labelledby', `t-${tab}`);
-    mount(panel, done.length ? html`${views[tab]!()}` : html`<p class="empty">Belum ada data. Selesaikan satu latihan untuk melihat analitik.</p><a class="btn" href="#/dashboard">Mulai latihan</a>`);
+    mount(panel, done.length ? html`${views[tab]!()}` : html`<p class="empty">${t('No data yet. Finish a workout to see analytics.')}</p><a class="btn" href="#/dashboard">${t('Start workout')}</a>`);
   };
   draw();
   root.addEventListener('change', (e) => { const el = e.target as HTMLSelectElement; if (el.id === 'ex') { chosen = el.value; draw(); } });

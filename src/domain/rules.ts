@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Draft, Schedule, Session, SetRecord } from './types';
 
 export const uid = (): string => crypto.randomUUID();
@@ -92,13 +93,13 @@ export function draftToSets(d: Draft, wu: 'kg' | 'lb', du: 'km' | 'mile'): SetRe
 export function draftSetError(kind: 'reps_load' | 'duration', s: { reps: string; load: string; duration: string; distance: string }): string | null {
   if (kind === 'duration') {
     const d = num(s.duration);
-    if (!(d >= 1 && d <= 86400)) return 'Isi durasi 1–86400 detik.';
-    if (Number.isNaN(num(s.distance))) return 'Jarak harus berupa angka.';
+    if (!(d >= 1 && d <= 86400)) return t('Enter a duration of 1–86400 seconds.');
+    if (Number.isNaN(num(s.distance))) return t('Distance must be a number.');
     return null;
   }
   const r = num(s.reps), l = num(s.load);
-  if (!(Number.isInteger(r) && r >= 1 && r <= 1000)) return 'Isi repetisi 1–1000.';
-  if (!(l >= 0 && l <= 2000)) return 'Beban harus 0–2000.';
+  if (!(Number.isInteger(r) && r >= 1 && r <= 1000)) return t('Enter 1–1000 reps.');
+  if (!(l >= 0 && l <= 2000)) return t('Load must be 0–2000.');
   return null;
 }
 

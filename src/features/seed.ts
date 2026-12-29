@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { backend } from '../data';
 import { CATALOG } from '../domain/catalog';
 import { addDays, dateKey, uid } from '../domain/rules';
@@ -5,7 +6,7 @@ import type { MutationOp, RoutineExercise, SetRecord } from '../domain/types';
 
 /** Akun contoh khusus mode demo, agar semua layar bisa langsung dicoba. */
 export async function seedDemo() {
-  const res = await backend.signUp(`contoh-${uid().slice(0, 8)}@demo.forma`, uid(), 'Atlet Contoh');
+  const res = await backend.signUp(`contoh-${uid().slice(0, 8)}@demo.forma`, uid(), t('Sample Athlete'));
   if (res === 'confirm_email') return;
   const run = (m: MutationOp) => backend.mutate({ ...m, mutation_id: uid() });
   const ex = (name: string) => CATALOG.find((e) => e.name === name)!;

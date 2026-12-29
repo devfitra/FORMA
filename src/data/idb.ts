@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 const DB = 'forma';
 const STORES = ['users', 'data', 'ledger', 'drafts'] as const;
 export type Store = (typeof STORES)[number];
@@ -17,11 +18,11 @@ function open(): Promise<IDBDatabase> {
 export async function tx<T>(stores: Store[], mode: IDBTransactionMode, run: (get: (s: Store) => IDBObjectStore) => () => T): Promise<T> {
   const db = await open();
   return new Promise<T>((res, rej) => {
-    const t = db.transaction(stores, mode);
+    const trx = db.transaction(stores, mode);
     let result: () => T;
-    t.oncomplete = () => res(result());
-    t.onabort = () => rej(t.error ?? new Error('Penyimpanan dibatalkan.'));
-    result = run((s) => t.objectStore(s));
+    trx.oncomplete = () => res(result());
+    trx.onabort = () => rej(trx.error ?? new Error(t('Storage was cancelled.')));
+    result = run((s) => trx.objectStore(s));
   });
 }
 export const get = <T>(store: Store, key: string) =>

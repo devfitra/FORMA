@@ -1,5 +1,6 @@
 import { raw } from './html';
 const paths = {
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
   home: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',
   plan: '<path d="M2 12h3m14 0h3M5 7v10m3-12v14m8-14v14m3-12v10M8 12h8"/>',
   library: '<path d="M4 4h6v16H4zM14 4h6v7h-6zM14 15h6v5h-6z"/>',

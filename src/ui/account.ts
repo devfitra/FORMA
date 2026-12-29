@@ -1,3 +1,5 @@
+import { languageButton } from '../features/language';
+import { t } from '../i18n';
 import { resetStore } from '../app/store';
 import { backend } from '../data';
 import { errorText, toast } from './feedback';
@@ -8,13 +10,14 @@ import { go } from './router';
 /** Tombol akun: Profil saya, Pengaturan, Keluar. */
 export const accountMenu = (name: string, page: string, place: 'side' | 'top') => html`
   <details class="account at-${place}">
-    <summary aria-label="Menu akun ${name}" class="${page === 'profil' || page === 'pengaturan' ? 'on' : ''}">
+    <summary aria-label="${t('Account menu {name}', { name })}" class="${page === 'profil' || page === 'pengaturan' ? 'on' : ''}">
       <b aria-hidden="true">${[...name.trim()][0]?.toUpperCase() ?? 'A'}</b><span>${name}</span>${icon(place === 'side' ? 'up' : 'down')}
     </summary>
     <div class="menu">
-      <a href="#/profil" ${page === 'profil' ? 'aria-current="page"' : ''}>${icon('user')}Profil saya</a>
-      <a href="#/pengaturan" ${page === 'pengaturan' ? 'aria-current="page"' : ''}>${icon('settings')}Pengaturan</a>
-      <button type="button" data-logout>${icon('logout')}Keluar</button>
+      <a href="#/profil" ${page === 'profil' ? 'aria-current="page"' : ''}>${icon('user')}${t('My profile')}</a>
+      <a href="#/pengaturan" ${page === 'pengaturan' ? 'aria-current="page"' : ''}>${icon('settings')}${t('Settings')}</a>
+      ${languageButton()}
+      <button type="button" data-logout>${icon('logout')}${t('Log out')}</button>
     </div>
   </details>`;
 

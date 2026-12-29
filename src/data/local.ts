@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { CATALOG } from '../domain/catalog';
 import { applyMutation, DomainError } from '../domain/reducer';
 import type { Mutation, Snapshot } from '../domain/types';
@@ -32,12 +33,12 @@ export class LocalBackend implements Backend {
   }
   async signUp(email: string, password: string, name: string) {
     const key = email.trim().toLowerCase();
-    if (await get('users', key)) throw new DomainError('exists', 'Email ini sudah terdaftar. Silakan masuk.');
+    if (await get('users', key)) throw new DomainError('exists', t('This email is already registered. Please log in.'));
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     const account: Account = { id: crypto.randomUUID(), email: key, salt, hash: await derive(password, salt) };
     const snapshot: Snapshot = {
       profile: {
-        user_id: account.id, display_name: name.trim() || 'Atlet', theme: 'dark', weight_unit: 'kg', distance_unit: 'km',
+        user_id: account.id, display_name: name.trim() || t('Athlete'), theme: 'dark', weight_unit: 'kg', distance_unit: 'km',
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta',
       },
       preferences: { user_id: account.id, weekly_target_count: 3, default_rest_seconds: 90 },
@@ -49,7 +50,7 @@ export class LocalBackend implements Backend {
   }
   async signIn(email: string, password: string) {
     const a = await get<Account>('users', email.trim().toLowerCase());
-    if (!a || (await derive(password, a.salt)) !== a.hash) throw new DomainError('auth', 'Email atau kata sandi salah.');
+    if (!a || (await derive(password, a.salt)) !== a.hash) throw new DomainError('auth', t('Wrong email or password.'));
     return this.remember({ id: a.id, email: a.email });
   }
   async signOut() {
@@ -57,12 +58,12 @@ export class LocalBackend implements Backend {
     try { localStorage.removeItem(SESSION); } catch { /* abaikan */ }
   }
   private me(): User {
-    if (!this.user) throw new DomainError('auth', 'Sesi berakhir. Silakan masuk lagi.');
+    if (!this.user) throw new DomainError('auth', t('Your session ended. Please log in again.'));
     return this.user;
   }
   async load() {
     const db = await get<Snapshot>('data', this.me().id);
-    if (!db) throw new DomainError('not_found', 'Data akun tidak ditemukan.');
+    if (!db) throw new DomainError('not_found', t('Account data not found.'));
     db.exercises = [...CATALOG, ...db.exercises.filter((e) => e.owner_id)];
     return db;
   }
@@ -76,7 +77,7 @@ export class LocalBackend implements Backend {
       const seen = s('ledger').get(ledgerKey);
       seen.onsuccess = () => {
         if (seen.result !== undefined) {
-          if (seen.result !== fingerprint) error = new DomainError('mutation_reuse', 'ID mutasi dipakai untuk data berbeda.');
+          if (seen.result !== fingerprint) error = new DomainError('mutation_reuse', t('This mutation ID was used for different data.'));
           return;
         }
         const cur = s('data').get(id);

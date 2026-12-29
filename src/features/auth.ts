@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { languageButton } from './language';
 import appIcon from '../assets/app-icon.png';
 import { backend } from '../data';
 import { seedDemo } from './seed';
@@ -9,7 +11,7 @@ import { go } from '../ui/router';
 export async function startDemoData() {
   try {
     await seedDemo();
-    toast('Akun contoh siap. Semua angka di sini hanya data contoh.');
+    toast(t('Sample account ready. All numbers here are example data.'));
     go('#/dashboard');
   } catch (e) { toast(errorText(e), 'error'); }
 }
@@ -17,19 +19,20 @@ export async function startDemoData() {
 export function auth(root: HTMLElement, mode: 'masuk' | 'daftar') {
   const signup = mode === 'daftar';
   mount(root, html`<main class="authpage">
-    <div class="auth-art"><canvas aria-hidden="true"></canvas><p>Setiap set tercatat.<br>Setiap kemajuan terlihat.</p></div>
+    <div class="auth-art"><canvas aria-hidden="true"></canvas><p>${t('Every set logged.')}<br>${t('Every gain visible.')}</p></div>
     <form class="auth-form" novalidate>
-      <a class="auth-brand" href="#/" aria-label="Beranda FORMA"><img src="${appIcon}" alt="" width="84" height="84"></a>
-      <h1>${signup ? 'Buat akun' : 'Masuk'}</h1>
-      ${signup && html`<label>Nama tampilan<input name="name" autocomplete="nickname" maxlength="60" required></label>`}
-      <label>Email<input name="email" type="email" autocomplete="email" required></label>
-      <label>Kata sandi<input name="password" type="password" minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" required></label>
-      ${!signup && backend.requestPasswordReset && html`<p class="forgot"><a href="#/lupa">Lupa kata sandi?</a></p>`}
+      ${languageButton()}
+      <a class="auth-brand" href="#/" aria-label="${t('FORMA home')}"><img src="${appIcon}" alt="" width="84" height="84"></a>
+      <h1>${t(signup ? 'Create account' : 'Log in')}</h1>
+      ${signup && html`<label>${t('Display name')}<input name="name" autocomplete="nickname" maxlength="60" required></label>`}
+      <label>${t('Email')}<input name="email" type="email" autocomplete="email" required></label>
+      <label>${t('Password')}<input name="password" type="password" minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" required></label>
+      ${!signup && backend.requestPasswordReset && html`<p class="forgot"><a href="#/lupa">${t('Forgot password?')}</a></p>`}
       <p class="error" role="alert"></p>
-      <button class="btn big" type="submit">${signup ? 'Buat akun' : 'Masuk'}</button>
-      ${backend.signInWithGoogle && html`<p class="or">atau</p><button class="btn big google" type="button"><img src="/google-g.png" alt="" width="40" height="40">Lanjutkan dengan Google</button>`}
-      <p>${signup ? 'Sudah punya akun?' : 'Belum punya akun?'} <a href="${signup ? '#/masuk' : '#/daftar'}">${signup ? 'Masuk' : 'Daftar'}</a></p>
-      ${backend.mode === 'demo' && html`<p class="note">Mode demo: akun dan datamu hanya tersimpan di browser ini. Jangan pakai kata sandi asli.</p>`}
+      <button class="btn big" type="submit">${t(signup ? 'Create account' : 'Log in')}</button>
+      ${backend.signInWithGoogle && html`<p class="or">${t('or')}</p><button class="btn big google" type="button"><img src="/google-g.png" alt="" width="40" height="40">${t('Continue with Google')}</button>`}
+      <p>${t(signup ? 'Already have an account?' : 'New here?')} <a href="${signup ? '#/masuk' : '#/daftar'}">${t(signup ? 'Log in' : 'Sign up')}</a></p>
+      ${backend.mode === 'demo' && html`<p class="note">${t('Demo mode: your account and data stay in this browser. Do not use a real password.')}</p>`}
     </form>
   </main>`);
   const stop = startShader($<HTMLCanvasElement>('canvas', root));
@@ -46,14 +49,14 @@ export function auth(root: HTMLElement, mode: 'masuk' | 'daftar') {
     const f = new FormData(form);
     const [email, password, name] = ['email', 'password', 'name'].map((k) => String(f.get(k) ?? '')) as [string, string, string];
     const err = $('.error', form), btn = $<HTMLButtonElement>('button[type=submit]', form);
-    err.textContent = !/^\S+@\S+\.\S+$/.test(email) ? 'Isi email yang valid.'
-      : password.length < 8 ? 'Kata sandi minimal 8 karakter.'
-      : signup && !name.trim() ? 'Isi nama tampilan.' : '';
+    err.textContent = !/^\S+@\S+\.\S+$/.test(email) ? t('Enter a valid email.')
+      : password.length < 8 ? t('Password must be at least 8 characters.')
+      : signup && !name.trim() ? t('Enter a display name.') : '';
     if (err.textContent) return;
     btn.disabled = true;
     try {
       const res = signup ? await backend.signUp(email, password, name) : await backend.signIn(email, password);
-      if (res === 'confirm_email') { toast('Cek emailmu untuk mengonfirmasi akun, lalu masuk.'); go('#/masuk'); }
+      if (res === 'confirm_email') { toast(t('Check your email to confirm your account, then log in.')); go('#/masuk'); }
       else go('#/dashboard');
     } catch (e) { err.textContent = errorText(e); btn.disabled = false; }
   });
@@ -64,17 +67,18 @@ export function auth(root: HTMLElement, mode: 'masuk' | 'daftar') {
 export function recovery(root: HTMLElement, mode: 'lupa' | 'sandi-baru') {
   const ask = mode === 'lupa';
   mount(root, html`<main class="authpage">
-    <div class="auth-art"><canvas aria-hidden="true"></canvas><p>Setiap set tercatat.<br>Setiap kemajuan terlihat.</p></div>
+    <div class="auth-art"><canvas aria-hidden="true"></canvas><p>${t('Every set logged.')}<br>${t('Every gain visible.')}</p></div>
     <form class="auth-form" novalidate>
-      <a class="auth-brand" href="#/" aria-label="Beranda FORMA"><img src="${appIcon}" alt="" width="84" height="84"></a>
-      <h1>${ask ? 'Lupa kata sandi' : 'Kata sandi baru'}</h1>
-      ${ask ? html`<p>Kami kirim tautan ke emailmu untuk membuat kata sandi baru.</p>
-        <label>Email<input name="email" type="email" autocomplete="email" required></label>`
-      : html`<label>Kata sandi baru<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
-        <label>Ulangi kata sandi<input name="repeat" type="password" minlength="8" autocomplete="new-password" required></label>`}
+      ${languageButton()}
+      <a class="auth-brand" href="#/" aria-label="${t('FORMA home')}"><img src="${appIcon}" alt="" width="84" height="84"></a>
+      <h1>${t(ask ? 'Forgot password' : 'New password')}</h1>
+      ${ask ? html`<p>${t('We will email you a link to set a new password.')}</p>
+        <label>${t('Email')}<input name="email" type="email" autocomplete="email" required></label>`
+      : html`<label>${t('New password')}<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label>${t('Repeat password')}<input name="repeat" type="password" minlength="8" autocomplete="new-password" required></label>`}
       <p class="error" role="alert"></p>
-      <button class="btn big" type="submit">${ask ? 'Kirim tautan' : 'Simpan kata sandi'}</button>
-      <p><a href="${ask ? '#/masuk' : '#/dashboard'}">${ask ? 'Kembali ke Masuk' : 'Batal'}</a></p>
+      <button class="btn big" type="submit">${t(ask ? 'Send link' : 'Save password')}</button>
+      <p><a href="${ask ? '#/masuk' : '#/dashboard'}">${t(ask ? 'Back to log in' : 'Cancel')}</a></p>
     </form>
   </main>`);
   const stop = startShader($<HTMLCanvasElement>('canvas', root));
@@ -84,19 +88,19 @@ export function recovery(root: HTMLElement, mode: 'lupa' | 'sandi-baru') {
     const f = new FormData(form), value = (k: string) => String(f.get(k) ?? '');
     const err = $('.error', form), btn = $<HTMLButtonElement>('button[type=submit]', form);
     err.textContent = ask
-      ? (/^\S+@\S+\.\S+$/.test(value('email')) ? '' : 'Isi email yang valid.')
-      : value('password').length < 8 ? 'Kata sandi minimal 8 karakter.'
-      : value('password') !== value('repeat') ? 'Kedua kata sandi belum sama.' : '';
+      ? (/^\S+@\S+\.\S+$/.test(value('email')) ? '' : t('Enter a valid email.'))
+      : value('password').length < 8 ? t('Password must be at least 8 characters.')
+      : value('password') !== value('repeat') ? t('The passwords do not match.') : '';
     if (err.textContent) return;
     btn.disabled = true;
     try {
       if (ask) {
         await backend.requestPasswordReset!(value('email'));
-        toast('Jika email itu terdaftar, tautannya sudah dikirim. Buka di browser ini.');
+        toast(t('If that email is registered, the link is on its way. Open it in this browser.'));
         go('#/masuk');
       } else {
         await backend.updatePassword!(value('password'));
-        toast('Kata sandi berhasil diganti.');
+        toast(t('Password changed.'));
         go('#/dashboard');
       }
     } catch (e) { err.textContent = errorText(e); btn.disabled = false; }
