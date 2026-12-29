@@ -1,0 +1,65 @@
+/* Gerak FORMA: hanya transform, opacity, dan warna. Semua mati bila "reduce motion" aktif (lihat app.css). */
+:root { --ease-out: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.56, .64, 1); }
+
+.btn, .iconbtn, .chips button, .days li, .grid > li, .list > li, .stats div, .resume, .side nav a, .dock a, .subtabs a, .check, .account summary, .auth-brand, .cells button, .stepper button {
+  transition: transform .25s var(--spring), box-shadow .25s var(--ease-out), background-color .2s, border-color .2s, color .2s;
+}
+input, select, textarea { transition: border-color .2s, box-shadow .2s; }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px #ff5a0a33; }
+
+/* Hover hanya untuk perangkat dengan kursor, agar tidak "nyangkut" di layar sentuh. */
+@media (hover: hover) {
+  .btn:not(:disabled):hover { transform: translateY(-3px); box-shadow: 0 10px 22px #ff5a0a55; }
+  .btn.ghost:not(:disabled):hover, .btn.danger:hover { box-shadow: 0 8px 18px #0006; }
+  .btn.dark:hover, .btn.onhero:hover { background: #1a0d06; box-shadow: 0 12px 24px #0007; }
+  .resume .btn.onhero:hover { background: #0000001f; }
+  .iconbtn:not(:disabled):hover, .stepper button:hover, .check:not(:disabled):hover { transform: translateY(-2px); border-color: var(--orange); }
+  .chips button:hover, .days li:hover { transform: translateY(-3px); border-color: var(--orange); }
+  .grid > li:hover { transform: translateY(-4px); position: relative; z-index: 1; box-shadow: 0 14px 30px #0008, inset 0 3px 0 var(--orange); }
+  .list > li:not(.agenda-day):hover { transform: translateX(6px); border-bottom-color: var(--orange); }
+  .stats div:hover { transform: translateY(-4px); }
+  .account summary:hover, .auth-brand:hover { transform: translateY(-2px); }
+  .side nav a:not([aria-current]):hover { transform: translateX(4px); background: #1a1411; }
+  .side nav a:hover .icon { transform: rotate(-8deg) scale(1.15); }
+  .dock a:hover { transform: translateY(-3px); }
+  .cells button:hover { box-shadow: inset 0 0 0 2px var(--orange); }
+  .resume:hover { box-shadow: 0 18px 44px #ff5a0a40; }
+  .btn:hover .icon { transform: translateX(3px); }
+}
+.icon { transition: transform .25s var(--spring); }
+.btn:not(:disabled):active, .iconbtn:not(:disabled):active, .chips button:active, .dock a:active, .check:active { transform: scale(.94); transition-duration: .08s; }
+
+/* Masuk halaman: berurutan, hanya saat pindah halaman. */
+.page.enter > * { animation: rise .5s var(--ease-out) backwards; }
+.page.enter > :nth-child(2) { animation-delay: .06s; }
+.page.enter > :nth-child(3) { animation-delay: .12s; }
+.page.enter > :nth-child(n+4) { animation-delay: .18s; }
+.auth-form > * { animation: rise .5s var(--ease-out) backwards; }
+.auth-form > :nth-child(2) { animation-delay: .05s; }
+.auth-form > :nth-child(3) { animation-delay: .1s; }
+.auth-form > :nth-child(4) { animation-delay: .15s; }
+.auth-form > :nth-child(n+5) { animation-delay: .2s; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+
+/* Data "tumbuh" untuk menunjukkan progres. */
+.meter i.on { animation: fill .6s var(--ease-out) backwards; transform-origin: left; }
+.meter i.on:nth-child(2) { animation-delay: .1s; }
+.meter i.on:nth-child(n+3) { animation-delay: .2s; }
+.hbars i { animation: fill .7s var(--ease-out) backwards; transform-origin: left; }
+.bars i { animation: grow .7s var(--ease-out) backwards; transform-origin: bottom; }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes grow { from { transform: scaleY(0); } }
+
+/* Umpan balik */
+dialog[open] { animation: pop .28s var(--ease-out); }
+.account[open] .menu { animation: pop .22s var(--ease-out); }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+.toast { animation: toast-in .35s var(--spring); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(20px) scale(.95); } }
+.dock a[aria-current] span { animation: label .3s var(--ease-out); }
+@keyframes label { from { opacity: 0; transform: translateX(-8px); } }
+.setrow.just-done { animation: stamp .45s var(--spring); }
+.setrow.just-done .check .icon { animation: tick .45s var(--spring); }
+@keyframes stamp { 40% { transform: scale(1.04); } }
+@keyframes tick { from { transform: scale(0) rotate(-45deg); } }
+.confetti { position: fixed; z-index: 100; top: 45%; left: 50%; width: 9px; height: 15px; border-radius: 2px; pointer-events: none; }
