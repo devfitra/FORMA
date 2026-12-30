@@ -33,6 +33,16 @@
 </head>
 <body>
   <div id="app"></div>
+  <noscript>
+    <style>#splash { display: none; }</style>
+    <main style="max-width:68ch;margin:0 auto;padding:40px 20px;color:#f6f1ec;font:16px/1.65 system-ui,sans-serif">
+      <h1>FORMA: workout tracker</h1>
+      <h2>What is FORMA?</h2>
+      <p>FORMA is a free web app for tracking strength and fitness training. You build workout routines, schedule sessions, log sets, reps and load, and review your history, personal records and weekly volume.</p>
+      <p>Signing in with Google is optional. FORMA only receives your name, email address and profile photo, used to create your account and recognise you. FORMA does not generate images and does not access your Gmail, Drive, contacts or other Google data.</p>
+      <p><a href="/privacy.html" style="color:#ff7a33">Privacy Policy</a></p>
+    </main>
+  </noscript>
   <!-- Splash: tampil sampai layar pertama siap. Teks dan tautan privasi terbaca tanpa JavaScript. -->
   <div id="splash">
     <div class="sp-mid">
@@ -40,7 +50,7 @@
       <div class="sp-bar" aria-hidden="true"><span class="sp-l"><i style="--h:26px;--d:0.36s"></i><i style="--h:40px;--d:0.24s"></i><i style="--h:56px;--d:0.12s"></i><i style="--h:68px;--d:0s"></i></span><b></b><span class="sp-r"><i style="--h:68px;--d:0s"></i><i style="--h:56px;--d:0.12s"></i><i style="--h:40px;--d:0.24s"></i><i style="--h:26px;--d:0.36s"></i></span></div>
       <p>Every set logged. Every gain visible.</p>
     </div>
-    <footer><span>FORMA is a workout tracker for planning routines and logging every set.</span><a href="/privacy.html">Privacy Policy</a></footer>
+    <footer><span>FORMA is a free workout tracker app: build routines, schedule training, log every set and see your progress.</span><a href="/privacy.html">Privacy Policy</a></footer>
   </div>
   <div id="toasts" aria-live="polite"></div>
   <script type="module" src="/src/main.ts"></script>

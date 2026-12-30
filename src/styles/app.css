@@ -92,6 +92,11 @@ dialog > p { margin-bottom: 20px; }
 .sets button[aria-pressed='true'] .tick { opacity: 1; }
 .total { font-size: 1.1rem; margin-top: 16px; }
 .total output { font: 900 clamp(3rem, 8vw, 6rem) var(--font); font-stretch: 120%; font-variant-numeric: tabular-nums; color: var(--orange); margin-right: 10px; }
+.about { padding: 10vh 4vw; display: grid; grid-template-columns: 1fr 1.4fr; gap: 4vw; align-items: start; }
+.about h2 { font-size: clamp(2rem, 5vw, 4rem); line-height: 1; }
+.about p { max-width: 62ch; font-size: 1.1rem; margin-bottom: 1em; }
+.about a { color: var(--orange); }
+@media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
 .flow { padding: 8vh 4vw 14vh; }
 .flow ol { counter-reset: step; margin-top: 50px; }
 .flow li { counter-increment: step; position: sticky; top: calc(70px + var(--k, 0) * 18px); min-height: 250px; padding: 30px 4vw; border-radius: 24px 24px 0 0; margin-bottom: 8vh; background: var(--orange); color: #000; display: grid; grid-template-columns: auto 1fr 1fr; gap: 4vw; align-items: start; box-shadow: 0 -12px 40px #0009; }

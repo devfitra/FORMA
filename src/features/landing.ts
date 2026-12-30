@@ -47,6 +47,15 @@ export async function landing(root: HTMLElement) {
         </div>
       </section>
 
+      <section class="about" aria-labelledby="about-h">
+        <h2 id="about-h">${t('What is FORMA?')}</h2>
+        <div>
+          <p>${t('FORMA is a free web app for tracking strength and fitness training. You build workout routines, schedule sessions, log sets, reps and load, and review your history, personal records and weekly volume.')}</p>
+          <p>${t('Signing in with Google is optional. FORMA only receives your name, email address and profile photo, used to create your account and recognise you. FORMA does not generate images and does not access your Gmail, Drive, contacts or other Google data.')}</p>
+          <p><a href="/privacy.html">${t('Privacy Policy')}</a></p>
+        </div>
+      </section>
+
       <section id="coba" class="try">
         <div>
           <h2>${t('Lift, check, done.')}</h2>
