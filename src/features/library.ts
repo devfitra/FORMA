@@ -30,9 +30,9 @@ export async function library(root: HTMLElement) {
   const list = db.exercises.filter((e) => !e.archived).sort((a, b) => a.name.localeCompare(b.name));
   mount(root, html`<div class="between head"><h1 class="page-title">${t('Exercise library')}</h1><button class="btn" data-act="new">${icon('plus')} ${t('New exercise')}</button></div>
     <label class="sr" for="q">${t('Search exercises')}</label><input id="q" type="search" placeholder="${t('Search exercises')}">
-    <div class="chips" role="group" aria-label="${t('Filter')}">${['Semua', ...MUSCLES, 'Buatanku'].map((m, i) => html`<button data-act="chip" data-v="${m}" aria-pressed="${i === 0}">${m === 'Semua' ? t('All') : m === 'Buatanku' ? t('Mine') : muscleName(m)}</button>`)}</div>
+    <div class="chips scroll" role="group" aria-label="${t('Filter')}">${['Semua', ...MUSCLES, 'Buatanku'].map((m, i) => html`<button data-act="chip" data-v="${m}" aria-pressed="${i === 0}">${m === 'Semua' ? t('All') : m === 'Buatanku' ? t('Mine') : muscleName(m)}</button>`)}</div>
     <ul class="grid">${list.map((e) => html`<li data-id="${e.id}" data-name="${e.name.toLowerCase()}" data-muscle="${e.muscle}" data-mine="${e.owner_id ? 1 : 0}">
-      <strong>${e.name}</strong><span>${muscleName(e.muscle)}</span><span>${t(e.metric_kind === 'duration' ? 'Duration' : 'Reps & load')}</span>
+      <strong>${e.name}</strong><span>${muscleName(e.muscle)}</span>${e.metric_kind === 'duration' && html`<span>${t('Duration')}</span>`}
       ${e.owner_id && html`<div class="row tight"><button class="btn small ghost" data-act="edit">${t('Edit')}</button><button class="btn small ghost" data-act="archive">${t('Archive')}</button></div>`}</li>`)}</ul>
     <p class="empty" id="none" hidden>${t('No matching exercise. Create your own with “New exercise”.')}</p>`);
   let chip = 'Semua';

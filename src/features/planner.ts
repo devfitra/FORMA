@@ -25,7 +25,8 @@ export function pickExercise(all: Exercise[], onPick: (e: Exercise) => void) {
 export async function planner(root: HTMLElement, id?: string) {
   const db = await data();
   const routines = db.routines.filter((r) => !r.archived).sort((a, b) => a.title.localeCompare(b.title));
-  const saved = routines.find((r) => r.id === id);
+  // Di layar lebar, rutinitas pertama langsung terbuka agar panel kanan tidak kosong.
+  const saved = routines.find((r) => r.id === (id ?? (matchMedia('(min-width: 1024px)').matches ? routines[0]?.id : undefined)));
   const isNew = id === 'baru';
   const form: Routine | null = saved ? structuredClone(saved)
     : isNew ? { id: uid(), owner_id: db.profile.user_id, title: '', archived: false, items: [] } : null;
@@ -33,7 +34,7 @@ export async function planner(root: HTMLElement, id?: string) {
 
   mount(root, html`<div class="between head"><h1 class="page-title">${t('Routines')}</h1><a class="btn" href="#/rutinitas/baru">${icon('plus')} ${t('New routine')}</a></div>
     <div class="planner ${form ? 'editing' : ''}">
-      <aside>${routines.length ? html`<ul class="list routines">${routines.map((r) => html`<li class="${r.id === id ? 'on' : ''}"><a href="#/rutinitas/${r.id}" ${r.id === id ? 'aria-current="true"' : ''}><strong>${r.title}</strong><span>${t('Exercises: {a}, sets: {b}', { a: r.items.length, b: r.items.reduce((x, i) => x + i.planned_sets, 0) })}</span></a></li>`)}</ul>`
+      <aside>${routines.length ? html`<ul class="list routines">${routines.map((r) => html`<li class="${r.id === saved?.id ? 'on' : ''}"><a href="#/rutinitas/${r.id}" ${r.id === saved?.id ? 'aria-current="true"' : ''}><strong>${r.title}</strong><span>${t('Exercises: {a}, sets: {b}', { a: r.items.length, b: r.items.reduce((x, i) => x + i.planned_sets, 0) })}</span></a></li>`)}</ul>`
         : html`<p class="empty">${t('No routines yet. Create your first, for example “Push Day”.')}</p>`}</aside>
       <section class="editor"></section>
     </div>`);

@@ -81,7 +81,7 @@ export async function calendar(root: HTMLElement) {
       body = html`<ul class="weeklist">${[0, 1, 2, 3, 4, 5, 6].map((i) => {
         const d = addDays(mon, i);
         return html`<li><button data-act="day" data-d="${d}" class="${d === today ? 'today' : ''}"><strong>${dayLabel(d)}</strong>
-          <span>${on(d).length ? on(d).map((x) => html`<em class="${x.status}">${x.label}</em>`) : t('Empty')}</span></button></li>`;
+          <span>${on(d).map((x) => html`<em class="${x.status}">${x.label}</em>`)}</span></button></li>`;
       })}</ul>`;
     } else {
       const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i));

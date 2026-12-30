@@ -1,4 +1,4 @@
-import { locale, muscleName, t } from '../i18n';
+import { locale, t } from '../i18n';
 import { languageButton } from './language';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -83,11 +83,6 @@ export async function landing(root: HTMLElement) {
         </ol>
       </section>
 
-      <section class="muscles">
-        <h2>${t('Every muscle has a place')}</h2>
-        <div class="field" aria-label="${t('Muscle groups')}">${['Dada', 'Punggung', 'Kaki', 'Bahu', 'Lengan', 'Inti', 'Kardio', 'Squat', 'Deadlift', 'Bench', 'Plank', 'Pull up'].map((tag) => html`<span class="tag">${muscleName(tag)}</span>`)}</div>
-      </section>
-
       <section class="final">
         <h2>${t('The first set is waiting.')}</h2>
         <a class="btn big dark" href="${start}">${t(user ? 'Open dashboard' : 'Create a free account')}</a>
@@ -130,24 +125,9 @@ export async function landing(root: HTMLElement) {
       l.style.fontVariationSettings = `'wdth' ${Math.round(125 - d * 63)}, 'wght' 900`;
     }
   };
-  // Tag pegas: menghindari kursor lalu kembali.
-  const field = $('.field', root);
-  const tags = $$('.tag', field);
-  const push = (e: PointerEvent) => {
-    for (const t of tags) {
-      const r = t.getBoundingClientRect();
-      const x = r.left + r.width / 2 - (Number(gsap.getProperty(t, 'x')) || 0) - e.clientX;
-      const y = r.top + r.height / 2 - (Number(gsap.getProperty(t, 'y')) || 0) - e.clientY;
-      const d = Math.hypot(x, y) || 1, f = Math.max(0, 1 - d / 190) * 110;
-      gsap.to(t, { x: (x / d) * f, y: (y / d) * f, rotate: (x / d) * f * 0.15, duration: f ? 0.3 : 1.1, ease: f ? 'power3.out' : 'elastic.out(1,0.3)', overwrite: true });
-    }
-  };
-  const release = () => tags.forEach((t) => gsap.to(t, { x: 0, y: 0, rotate: 0, duration: 1.1, ease: 'elastic.out(1,0.3)', overwrite: true }));
 
   if (!reducedMotion()) {
     addEventListener('pointermove', stretch, { passive: true });
-    field.addEventListener('pointermove', push);
-    field.addEventListener('pointerleave', release);
     const lenis = new Lenis();
     const tick = (t: number) => lenis.raf(t * 1000);
     lenis.on('scroll', ScrollTrigger.update);

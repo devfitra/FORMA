@@ -1,5 +1,5 @@
 import { deleteSession, editSession } from './session-edit';
-import { muscleName, t } from '../i18n';
+import { locale, muscleName, t } from '../i18n';
 import { clock, dayLabel, minutes, n, weight } from '../app/format';
 import { data } from '../app/store';
 import { addDays, completedSessions, dateKey, fromKg, fromMeters, personalRecords, sessionVolume, weekStart } from '../domain/rules';
@@ -10,10 +10,12 @@ const TABS = [['progress', 'Progress'], ['history', 'History'], ['pr', 'Records'
 let tab: string = 'progress';
 let chosen = '';
 
+// Angka ringkas di atas batang (13,9 rb); nilai lengkap tetap ada di aria-label.
+const short = (v: number) => new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 function bars(points: { label: string; value: number }[], unit: string) {
   const max = Math.max(1, ...points.map((p) => p.value));
   return html`<div class="bars" role="img" aria-label="${points.map((p) => `${p.label}: ${n(p.value)} ${unit}`).join('; ')}">
-    ${points.map((p) => html`<div><span>${p.value ? n(p.value) : ''}</span><i style="height:${(p.value / max) * 100}%"></i><small>${p.label}</small></div>`)}</div>`;
+    ${points.map((p) => html`<div><span>${p.value ? short(p.value) : ''}</span><i style="height:${(p.value / max) * 100}%"></i><small>${p.label}</small></div>`)}</div>`;
 }
 
 export async function analytics(root: HTMLElement) {
