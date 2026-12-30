@@ -30,6 +30,9 @@ provider Google di Supabase, dan daftarkan `https://domainmu/**` serta `http://l
 Default Inggris; tersedia Indonesia, Spanyol, Jepang, dan Mandarin lewat tombol bola dunia. Teks Inggris di dalam `t('...')`
 adalah kuncinya; terjemahan ada di `src/i18n/messages.ts`. `npm test` gagal bila ada teks yang belum diterjemahkan.
 
+## Koreksi riwayat
+Jalankan `supabase/migrations/0003_session_edit.sql` di SQL Editor sebelum memakai tombol Ubah/Hapus di tab Riwayat.
+
 ## Struktur
     src/domain     tipe, aturan bisnis, validasi (tanpa DOM)
     src/data       Backend: local.ts (demo) dan cloud.ts (Supabase), draf IndexedDB

@@ -21,6 +21,7 @@ export const SQL_MESSAGES: Record<string, string> = {
   'Sesi ini sudah tersimpan.': 'This session is already saved.',
   'Centang minimal satu set.': 'Check off at least one set.',
   'Operasi tidak dikenal.': 'Unknown operation.',
+  'Sesi tidak ditemukan.': 'Session not found.',
 };
 
 export class CloudBackend implements Backend {
@@ -93,7 +94,11 @@ export class CloudBackend implements Backend {
     const m = /^FORMA:(\w+):(.*)$/.exec(error.message);
     throw new DomainError(m?.[1] ?? 'server', m ? t(SQL_MESSAGES[m[2]!] ?? m[2]!) : error.message);
   }
-  async mutate(m: Mutation) { await this.rpc('forma_mutate', { p_mutation_id: m.mutation_id, p_op: m.op, p_payload: m.payload }); }
+  async mutate(m: Mutation) {
+    if (m.op === 'edit_session') await this.rpc('forma_edit_session', { p_id: m.payload.id, p_sets: m.payload.sets });
+    else if (m.op === 'delete_session') await this.rpc('forma_delete_session', { p_id: m.payload.id });
+    else await this.rpc('forma_mutate', { p_mutation_id: m.mutation_id, p_op: m.op, p_payload: m.payload });
+  }
   async deleteAccount() {
     await this.rpc('forma_delete_account');
     await this.sb.auth.signOut({ scope: 'local' });

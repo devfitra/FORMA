@@ -125,3 +125,11 @@ export function draftRecords(d: Draft, sessions: Session[], wu: 'kg' | 'lb'): Ma
   }
   return out;
 }
+
+/** Sesi selesai terakhir yang memuat latihan ini, sebagai acuan saat latihan. */
+export function lastPerformance(sessions: Session[], exerciseId: string, exceptId?: string): { at: string; sets: SetRecord[] } | null {
+  const last = sessions
+    .filter((s) => s.status === 'completed' && s.id !== exceptId && s.sets.some((x) => x.exercise_id === exerciseId))
+    .sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
+  return last ? { at: last.started_at, sets: last.sets.filter((x) => x.exercise_id === exerciseId) } : null;
+}

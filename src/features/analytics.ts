@@ -1,3 +1,4 @@
+import { deleteSession, editSession } from './session-edit';
 import { muscleName, t } from '../i18n';
 import { clock, dayLabel, minutes, n, weight } from '../app/format';
 import { data } from '../app/store';
@@ -42,7 +43,8 @@ export async function analytics(root: HTMLElement) {
       ${bars(trend, timed ? t('seconds') : wu)}`;
   };
   const history = () => html`${done.map((s) => html`<details><summary><strong>${s.title}</strong><span>${dayLabel(key(s), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${minutes(s.started_at, s.ended_at)}</span><span class="num">${weight(sessionVolume(s), p)}</span></summary>
-    ${[...new Set(s.sets.map((x) => x.exercise_id))].map((id) => { const sets = s.sets.filter((x) => x.exercise_id === id); return html`<div class="hist"><strong>${sets[0]!.exercise_name}</strong><ol>${sets.map((x) => html`<li>${describe(x)}</li>`)}</ol></div>`; })}</details>`)}`;
+    ${[...new Set(s.sets.map((x) => x.exercise_id))].map((id) => { const sets = s.sets.filter((x) => x.exercise_id === id); return html`<div class="hist"><strong>${sets[0]!.exercise_name}</strong><ol>${sets.map((x) => html`<li>${describe(x)}</li>`)}</ol></div>`; })}
+    <div class="row tight histacts"><button class="btn small ghost" data-act="editSession" data-id="${s.id}">${t('Edit')}</button><button class="btn small ghost" data-act="deleteSession" data-id="${s.id}">${t('Delete')}</button></div></details>`)}`;
   const KIND = { load: t('Heaviest load'), reps: t('Most reps'), duration: t('Longest duration'), volume: t('Best set volume') };
   const pr = () => {
     const all = personalRecords(db.sessions);
@@ -86,5 +88,10 @@ export async function analytics(root: HTMLElement) {
     draw();
     $(`#t-${tab}`, root).focus();
   });
-  return onAct(root, { tab: (b) => { tab = b.dataset.v!; draw(); } });
+  const session = (b: HTMLElement) => db.sessions.find((s) => s.id === b.dataset.id)!;
+  return onAct(root, {
+    tab: (b) => { tab = b.dataset.v!; draw(); },
+    editSession: (b) => editSession(session(b), p),
+    deleteSession: (b) => void deleteSession(session(b)),
+  });
 }

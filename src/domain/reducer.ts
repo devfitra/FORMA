@@ -87,6 +87,20 @@ export function applyMutation(db: Snapshot, m: Mutation): Snapshot {
       next.sessions.push({ ...p, title, schedule_id: sch?.id ?? null, owner_id: me });
       break;
     }
+    case 'edit_session': {
+      const s = mine(next.sessions, m.payload.id);
+      const changes = new Map(m.payload.sets.map((x) => [x.id, x]));
+      s.sets = s.sets.filter((x) => changes.has(x.id)).map((x) => ({ ...x, ...changes.get(x.id)! }));
+      if (!s.sets.length) fail('invalid', t('Check off at least one set.'));
+      break;
+    }
+    case 'delete_session': {
+      const gone = next.sessions.find((x) => x.id === m.payload.id);
+      next.sessions = next.sessions.filter((x) => x.id !== m.payload.id);
+      const sch = next.schedules.find((x) => x.id === gone?.schedule_id);
+      if (sch?.status === 'completed' && !next.sessions.some((x) => x.schedule_id === sch.id && x.status === 'completed')) sch.status = 'planned';
+      break;
+    }
     case 'update_profile': {
       const p = m.payload;
       if (p.display_name !== undefined) next.profile.display_name = clean(p.display_name, 'Display name must be 1–60 characters.');

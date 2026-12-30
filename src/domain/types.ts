@@ -56,5 +56,7 @@ export type MutationOp =
   | { op: 'save_schedule'; payload: { id: string; routine_id: string; date: string; time: string | null; timezone: string } }
   | { op: 'cancel_schedule'; payload: { id: string } }
   | { op: 'save_session'; payload: Omit<Session, 'owner_id'> }
+  | { op: 'edit_session'; payload: { id: string; sets: Pick<SetRecord, 'id' | 'reps' | 'load_kg' | 'duration_s' | 'distance_m'>[] } }
+  | { op: 'delete_session'; payload: { id: string } }
   | { op: 'update_profile'; payload: Partial<Omit<Profile, 'user_id'>> & Partial<Omit<Preferences, 'user_id'>> };
 export type Mutation = MutationOp & { mutation_id: string };

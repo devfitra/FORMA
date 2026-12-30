@@ -109,7 +109,8 @@ async function boot() {
     const ok = user && !failed;
     history.replaceState(null, '', location.pathname + (ok ? '#/sandi-baru' : '#/lupa'));
     if (!ok) toast(t('That link is not valid. Request a new one and open it in the same browser.'), 'error');
-  } else if (query.has('masuk')) {
+  } else if (query.has('masuk') || query.has('code')) {
+    // 'code' saja: Supabase jatuh ke Site URL sehingga penanda ?masuk hilang.
     const user = await backend.currentUser().catch(() => null);
     history.replaceState(null, '', location.pathname + (user ? '#/dashboard' : '#/masuk'));
     if (!user) toast(t('Google sign-in did not complete. Try again.'), 'error');
@@ -118,5 +119,14 @@ async function boot() {
   document.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-lang-open]')) openLanguage(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void render());
   await render();
+  await hideSplash();
+}
+/** Splash tampil minimal 1,2 detik agar tidak sekadar berkedip, lalu memudar. */
+async function hideSplash() {
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  await new Promise((done) => setTimeout(done, Math.max(0, 1200 - performance.now())));
+  splash.classList.add('out');
+  setTimeout(() => splash.remove(), 450);
 }
 void boot();

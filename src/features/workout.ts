@@ -1,11 +1,11 @@
 import { t } from '../i18n';
-import { clock, n } from '../app/format';
+import { clock, dayLabel, n } from '../app/format';
 import { data, resetStore } from '../app/store';
 import { backend } from '../data';
 import { UncertainError } from '../data/backend';
 import { clearDraft, loadDraft, saveDraft } from '../data/draft';
 import { DomainError } from '../domain/reducer';
-import { completedSessions, draftRecords, draftSetError, draftToSets, fromKg, num, uid } from '../domain/rules';
+import { completedSessions, dateKey, draftRecords, draftSetError, draftToSets, fromKg, lastPerformance, num, uid } from '../domain/rules';
 import type { Draft, DraftEntry, DraftSet, Exercise, Snapshot } from '../domain/types';
 import { celebrate } from '../ui/celebrate';
 import { confirmDialog, errorText, toast } from '../ui/feedback';
@@ -94,8 +94,13 @@ export async function workout(root: HTMLElement) {
       ${d.pending && html`<div class="warn" role="alert"><p><strong>${t('Not confirmed as saved yet.')}</strong> ${t('Your results are safe on this device and locked until the server answers.')}</p><button class="btn small ghost" data-act="unlock">${t('Edit again')}</button></div>`}
       ${d.entries.map((e, ei) => {
         const timed = e.metric_kind === 'duration';
+        const last = lastPerformance(db.sessions, e.exercise_id, d.session_id);
         return html`<section class="entry" data-e="${ei}">
           <div class="between"><h2>${e.name}</h2><button class="iconbtn" data-act="removeEntry" aria-label="${t('Remove {name}', { name: e.name })}" ${lock}>${icon('x')}</button></div>
+          ${last && html`<p class="lasttime">${t('Last time ({date}): {sets}', {
+            date: dayLabel(dateKey(new Date(last.at), db.profile.timezone), { day: 'numeric', month: 'short' }),
+            sets: last.sets.map((x) => (x.metric_kind === 'duration' ? clock(x.duration_s ?? 0) : `${x.reps} × ${n(fromKg(x.load_kg ?? 0, wu))} ${wu}`)).join(', '),
+          })}</p>`}
           <div class="sethead"><span>${t('Set')}</span><span>${timed ? t('Seconds') : t('Load ({unit})', { unit: wu })}</span><span>${timed ? t('Distance ({unit})', { unit: du }) : t('Reps')}</span><span></span></div>
           ${e.sets.map((s, si) => html`<div class="setrow ${s.done ? 'done' : ''} ${records.has(s.id) ? 'is-pr' : ''}" data-s="${si}">
             <span>${records.has(s.id) ? html`<b class="prmark">${t('Record')}</b>` : si + 1}</span>

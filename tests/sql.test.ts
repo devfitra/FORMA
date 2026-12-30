@@ -18,6 +18,7 @@ beforeAll(async () => {
     grant usage on schema auth, public to authenticated, anon;`);
   await db.exec(readFileSync('supabase/migrations/0001_forma.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/0002_google_name.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/0003_session_edit.sql', 'utf8'));
   await db.exec(`insert into auth.users (id) values ('${A}'), ('${B}')`);
 });
 
@@ -51,6 +52,24 @@ describe('migration Supabase', () => {
     await db.exec(`reset role; insert into auth.users (id, raw_user_meta_data) values ('33333333-3333-4333-8333-333333333333', '{"full_name":"Fitra"}')`);
     const r = await db.query<{ display_name: string }>(`select display_name from public.profiles where user_id = '33333333-3333-4333-8333-333333333333'`);
     expect(r.rows[0]!.display_name).toBe('Fitra');
+  });
+  it('koreksi dan hapus sesi hanya oleh pemiliknya', async () => {
+    const setId = session.sets[0]!.id;
+    const edit = (reps: number, sets = [{ id: setId, reps, load_kg: 60, duration_s: null, distance_m: null }]) =>
+      db.query('select public.forma_edit_session($1, $2::jsonb)', [sid, JSON.stringify(sets)]);
+    await as(B);
+    await expect(edit(1)).rejects.toThrow(/not_found/);
+    await db.query('select public.forma_delete_session($1)', [sid]);
+    await as(A);
+    expect(await count('workout_sessions')).toBe(1);
+    await edit(10);
+    expect((await db.query<{ volume: number }>('select volume_kg::float volume from public.sets')).rows[0]!.volume).toBe(600);
+    await expect(edit(0)).rejects.toThrow(/check/);
+    await expect(edit(1, [])).rejects.toThrow(/invalid/);
+    expect(await count('sets')).toBe(1);
+    await db.query('select public.forma_delete_session($1)', [sid]);
+    expect(await count('sets')).toBe(0);
+    expect((await db.query<{ status: string }>('select status from public.schedules')).rows[0]!.status).toBe('planned');
   });
   it('hapus akun membersihkan data', async () => {
     await as(A);

@@ -362,3 +362,10 @@ dialog.langdialog .iconbtn { color: inherit; }
 .flag.at-id { left: 59%; top: 72%; }
 @media (prefers-reduced-motion: reduce) { .flag i { transition: none; } }
 .flag[aria-pressed="true"] span { margin-top: 6px; }
+
+.histacts { padding: 0 0 14px 14px; }
+.lasttime { margin: 0 0 8px; font-size: .85rem; color: var(--muted); }
+.editsets { display: grid; gap: 14px; padding: 0; list-style: none; max-height: 52vh; overflow: auto; }
+.editsets li { display: grid; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.editsets .row { flex-wrap: nowrap; }
+.editsets label { flex: 1; min-width: 0; }
