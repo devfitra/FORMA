@@ -114,7 +114,7 @@ export async function workout(root: HTMLElement) {
       })}
       ${!d.entries.length && html`<p class="empty">${t('Add your first exercise to start logging.')}</p>`}
       <button class="btn ghost wide" data-act="add" ${lock}>${icon('plus')} ${t('Add exercise')}</button>
-      <button class="link danger" data-act="abandon" ${lock}>${t('End without finishing')}</button>
+      <button class="btn ghost wide abandon" data-act="abandon" ${lock}>${icon('x')} ${t('End without finishing')}</button>
       <div class="rest" hidden><div class="fill"></div><span>${t('Rest')} <strong></strong></span><span class="row tight"><button data-act="more">${t('+15 sec')}</button><button data-act="skip">${t('Skip')}</button></span><span class="sr" aria-live="assertive"></span></div>
     </main>`);
     tick();
