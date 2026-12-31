@@ -381,3 +381,65 @@ dialog.langdialog .iconbtn { color: inherit; }
   .chips.scroll button { flex: none; }
   .grid { gap: 8px; }
 }
+
+/* Pustaka: kartu yang bisa dibuka dan panel detail otot */
+.exlist > li { position: relative; padding-right: 44px; cursor: pointer; }
+.cardhit { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cardhit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.exlist .row { position: relative; z-index: 1; }
+.exlist .mark { position: absolute; top: 16px; right: 14px; color: var(--muted); pointer-events: none; }
+.exlist .mark .icon:last-child, .exlist li.on .mark .icon:first-child, .exlist em.sel { display: none; }
+.exlist li.on { border-color: var(--orange); background: color-mix(in srgb, var(--orange) 10%, transparent); }
+.exlist li.on .mark, .exlist li.on .mark .icon:last-child { display: inline; color: var(--accent-text); }
+.exlist li.on > span { color: var(--accent-text); }
+.exlist li.on em.sel { display: inline; font-style: normal; }
+.exlist li:has(.cardhit:focus-visible) { outline: 2px solid var(--orange); outline-offset: 2px; }
+.libsplit > .exlist { align-content: start; }
+dialog.exdetail { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 18px; padding: 18px; overflow-y: auto; overscroll-behavior: contain; }
+.exdetail header { align-items: flex-start; }
+.exdetail .kind { font-size: .8rem; font-weight: 700; color: var(--accent-text); }
+.exdetail h2 { font-size: 1.5rem; font-weight: 900; font-stretch: 112%; }
+.exdetail h3 { font-size: 1rem; margin: 18px 0 10px; }
+.anatomy { margin: 0; border: 1px solid var(--line); border-radius: 14px; background: #0b0807; overflow: hidden; }
+.anatomy svg { display: block; width: 100%; max-height: 300px; padding: 10px 4px 0; }
+.views { display: grid; grid-template-columns: 1fr 1fr; text-align: center; padding: 4px 0 8px; color: #a89c94; font-size: .72rem; font-weight: 600; }
+.anatomy .skin { fill: #2a2320; }
+.anatomy .m { fill: #3b322e; stroke: #0b0807; stroke-width: 1.4; }
+.anatomy .m.s { fill: #9b908a; }
+.anatomy .m.p { fill: var(--orange); }
+.anatomy figcaption { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid #2e2520; color: #f6f1ec; font-size: .8rem; font-weight: 700; }
+.key::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: #9b908a; }
+.key.p::before { background: var(--orange); }
+.worked { display: flex; flex-wrap: wrap; gap: 8px; }
+.worked li { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: .82rem; font-weight: 700; }
+.worked li.p { border-color: var(--orange); background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--accent-text); }
+.worked li.p::before { content: '●'; margin-right: 7px; }
+.howto { counter-reset: how; display: grid; gap: 10px; }
+.howto li { counter-increment: how; display: grid; grid-template-columns: 28px 1fr; color: var(--muted); font-size: .9rem; }
+.howto li::before { content: counter(how, decimal-leading-zero); color: var(--accent-text); font-weight: 800; }
+.exactions { position: sticky; bottom: -18px; display: flex; gap: 10px; margin: 16px 0 -18px; padding: 12px 0 18px; background: var(--surface); }
+.exactions .btn:first-child { flex: 1; }
+.exdetail .grab { display: none; }
+@media (min-width: 768px) {
+  .libsplit.open { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr); gap: 18px; align-items: start; }
+  .libsplit.open .exlist { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
+  dialog.exdetail[open] { position: sticky; top: 16px; margin: 20px 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 32px); }
+  .shell > main:has(.libsplit.open) { max-width: 1320px; }
+}
+@media (min-width: 1100px) { .libsplit.open { grid-template-columns: minmax(0, 1fr) 380px; } }
+dialog.exdetail.sheet { position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 88dvh; border-radius: 22px 22px 0 0; border-bottom: 0; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); animation: sheet-up .28s cubic-bezier(.2,.8,.2,1); }
+dialog.exdetail.sheet .exactions { bottom: calc(-20px - env(safe-area-inset-bottom)); margin-bottom: calc(-20px - env(safe-area-inset-bottom)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+dialog.exdetail.sheet .grab { display: flex; justify-content: center; align-items: center; height: 30px; touch-action: none; cursor: grab; }
+dialog.exdetail.sheet .grab::before { content: ''; width: 40px; height: 4px; border-radius: 4px; background: var(--muted); }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+
+.formbtn[aria-expanded='true'] { border-color: var(--orange); color: var(--accent-text); background: color-mix(in srgb, var(--orange) 12%, transparent); }
+.row.nowrap { flex-wrap: nowrap; margin: 0; }
+.formguide { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 14px; margin: 4px 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.formguide .anatomy { align-self: start; }
+.formguide .anatomy figcaption { display: none; }
+.formguide .kind { font-size: .75rem; font-weight: 700; color: var(--accent-text); }
+.formguide .howto { margin-top: 8px; }
+@media (max-width: 560px) { .formguide { grid-template-columns: minmax(0, 1fr); } .formguide .anatomy svg { max-height: 190px; } }
+.longrun[hidden] { display: none; }
+.longrun .row { margin-top: 10px; flex-wrap: wrap; }

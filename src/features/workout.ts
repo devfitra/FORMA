@@ -13,6 +13,9 @@ import { $, $$, html, mount, onAct } from '../ui/html';
 import { icon } from '../ui/icons';
 import { go } from '../ui/router';
 import { pickExercise } from './planner';
+import { formGuide } from './exercise-detail';
+
+const LONG_MS = 3 * 3600_000, IDLE_MS = 3600_000;
 
 const blank = (): DraftSet => ({ id: uid(), reps: '', load: '', duration: '', distance: '', done: false });
 
@@ -67,7 +70,11 @@ export async function workout(root: HTMLElement) {
   }
   const d = draft;
   const wu = db.profile.weight_unit, du = db.profile.distance_unit;
-  let restEnd = 0, restTotal = 0, busy = false;
+  let restEnd = 0, restTotal = 0, busy = false, keepGoing = false;
+  const openForm = new Set<string>(); // kartu teknik yang sedang dibuka
+  const touch = () => { d.active_at = new Date().toISOString(); };
+  // Sesi yang lupa ditutup: durasi dihitung sampai isian terakhir, bukan sampai tombol ditekan.
+  const endedAt = () => (d.active_at && Date.now() - +new Date(d.active_at) > IDLE_MS ? d.active_at : new Date().toISOString());
 
   const status = (ok: boolean) => {
     const el = root.querySelector('.save-status');
@@ -92,11 +99,14 @@ export async function workout(root: HTMLElement) {
       <h1>${d.title}</h1>
       <p class="save-status" role="status">${t('Draft saved on this device')}</p>
       ${d.pending && html`<div class="warn" role="alert"><p><strong>${t('Not confirmed as saved yet.')}</strong> ${t('Your results are safe on this device and locked until the server answers.')}</p><button class="btn small ghost" data-act="unlock">${t('Edit again')}</button></div>`}
+      <div class="warn longrun" role="status" hidden><p><strong>${t('This workout has been running for more than 3 hours.')}</strong> ${t('Forgot to finish it? If you have been away for over an hour, the duration stops at your last entry.')}</p>
+        <div class="row tight"><button class="btn small" data-act="finish" ${lock}>${t('Finish')}</button><button class="btn small ghost" data-act="abandon" ${lock}>${t('End without finishing')}</button><button class="btn small ghost" data-act="keep">${t('Keep going')}</button></div></div>
       ${d.entries.map((e, ei) => {
         const timed = e.metric_kind === 'duration';
         const last = lastPerformance(db.sessions, e.exercise_id, d.session_id);
         return html`<section class="entry" data-e="${ei}">
-          <div class="between"><h2>${e.name}</h2><button class="iconbtn" data-act="removeEntry" aria-label="${t('Remove {name}', { name: e.name })}" ${lock}>${icon('x')}</button></div>
+          <div class="between"><h2>${e.name}</h2><div class="row tight nowrap"><button class="btn small ghost formbtn" data-act="form" aria-expanded="${openForm.has(e.key)}">${icon('eye')} ${t(openForm.has(e.key) ? 'Hide form' : 'Form')}</button><button class="iconbtn" data-act="removeEntry" aria-label="${t('Remove {name}', { name: e.name })}" ${lock}>${icon('x')}</button></div></div>
+          ${openForm.has(e.key) && formGuide(db.exercises.find((x) => x.id === e.exercise_id))}
           ${last && html`<p class="lasttime">${t('Last time ({date}): {sets}', {
             date: dayLabel(dateKey(new Date(last.at), db.profile.timezone), { day: 'numeric', month: 'short' }),
             sets: last.sets.map((x) => (x.metric_kind === 'duration' ? clock(x.duration_s ?? 0) : `${x.reps} × ${n(fromKg(x.load_kg ?? 0, wu))} ${wu}`)).join(', '),
@@ -122,7 +132,10 @@ export async function workout(root: HTMLElement) {
 
   function tick() {
     const timer = root.querySelector('.timer');
-    if (timer) timer.textContent = clock((Date.now() - +new Date(d.started_at)) / 1000);
+    const elapsed = Date.now() - +new Date(d.started_at);
+    if (timer) timer.textContent = clock(elapsed / 1000);
+    const long = root.querySelector<HTMLElement>('.longrun');
+    if (long) long.hidden = keepGoing || elapsed < LONG_MS;
     const box = root.querySelector<HTMLElement>('.rest');
     if (!box) return;
     const left = Math.ceil((restEnd - Date.now()) / 1000);
@@ -138,7 +151,7 @@ export async function workout(root: HTMLElement) {
       // Kunci mutation_id di draf sebelum mengirim, agar pengiriman ulang tidak menduplikasi.
       d.pending ??= { mutation_id: uid(), op: 'save_session', payload: {
         id: d.session_id, schedule_id: d.schedule_id, title: d.title, status: kind,
-        started_at: d.started_at, ended_at: new Date().toISOString(), sets: draftToSets(d, wu, du),
+        started_at: d.started_at, ended_at: endedAt(), sets: draftToSets(d, wu, du),
       } };
       await saveDraft(d);
       await backend.mutate(d.pending);
@@ -170,11 +183,12 @@ export async function workout(root: HTMLElement) {
     if (!el.dataset.f || d.pending) return;
     const s = d.entries[Number(el.closest<HTMLElement>('.entry')!.dataset.e)]!.sets[Number(el.closest<HTMLElement>('.setrow')!.dataset.s)]!;
     s[el.dataset.f as 'reps'] = el.value;
+    touch();
     void persist();
   };
   root.addEventListener('input', input);
   const at = (b: HTMLElement) => Number(b.closest<HTMLElement>('.entry')!.dataset.e);
-  const redraw = () => { draw(); void persist(); };
+  const redraw = () => { touch(); draw(); void persist(); };
 
   const off = onAct(root, {
     toggle: (b) => {
@@ -197,6 +211,13 @@ export async function workout(root: HTMLElement) {
       if (await confirmDialog(t('Remove {name}?', { name: d.entries[i]!.name }), t('Sets already logged for this exercise are removed too.'), t('Remove'))) { d.entries.splice(i, 1); redraw(); }
     },
     add: () => pickExercise(db.exercises, (e) => { d.entries.push(entry(db, e, 3, db.preferences.default_rest_seconds)); redraw(); }),
+    form: (b) => {
+      const { key } = d.entries[at(b)]!;
+      if (!openForm.delete(key)) openForm.add(key);
+      draw(); // hanya tampilan: tidak dihitung sebagai aktivitas
+      root.querySelector<HTMLElement>(`.entry[data-e="${d.entries.findIndex((x) => x.key === key)}"] .formbtn`)?.focus({ preventScroll: true });
+    },
+    keep: () => { keepGoing = true; tick(); },
     more: () => { restEnd += 15000; restTotal += 15; tick(); },
     skip: () => { restEnd = 0; tick(); },
     unlock: () => { d.pending = null; redraw(); },

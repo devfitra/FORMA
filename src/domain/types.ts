@@ -45,6 +45,7 @@ export interface Draft {
   session_id: string; owner_id: string; schedule_id: string | null; title: string; started_at: string;
   entries: DraftEntry[];
   /** Terisi setelah tombol Selesai ditekan namun hasil server belum pasti. */
+  active_at?: string; // isian terakhir
   pending: Mutation | null;
 }
 

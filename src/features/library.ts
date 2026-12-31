@@ -5,6 +5,10 @@ import { MUSCLES, type Exercise, type MetricKind, type Muscle } from '../domain/
 import { confirmDialog, dialog } from '../ui/feedback';
 import { $, $$, html, mount, onAct } from '../ui/html';
 import { icon } from '../ui/icons';
+import { addToRoutine, detailPanel } from './exercise-detail';
+
+// Latihan yang panelnya terbuka; bertahan saat halaman digambar ulang setelah menyimpan.
+let selected = '';
 
 function editor(e?: Exercise) {
   const d = dialog(t(e ? 'Edit exercise' : 'New exercise'), html`<form class="stack">
@@ -31,24 +35,50 @@ export async function library(root: HTMLElement) {
   mount(root, html`<div class="between head"><h1 class="page-title">${t('Exercise library')}</h1><button class="btn" data-act="new">${icon('plus')} ${t('New exercise')}</button></div>
     <label class="sr" for="q">${t('Search exercises')}</label><input id="q" type="search" placeholder="${t('Search exercises')}">
     <div class="chips scroll" role="group" aria-label="${t('Filter')}">${['Semua', ...MUSCLES, 'Buatanku'].map((m, i) => html`<button data-act="chip" data-v="${m}" aria-pressed="${i === 0}">${m === 'Semua' ? t('All') : m === 'Buatanku' ? t('Mine') : muscleName(m)}</button>`)}</div>
-    <ul class="grid">${list.map((e) => html`<li data-id="${e.id}" data-name="${e.name.toLowerCase()}" data-muscle="${e.muscle}" data-mine="${e.owner_id ? 1 : 0}">
-      <strong>${e.name}</strong><span>${muscleName(e.muscle)}</span>${e.metric_kind === 'duration' && html`<span>${t('Duration')}</span>`}
+    <div class="libsplit"><ul class="grid exlist">${list.map((e) => html`<li data-id="${e.id}" data-name="${e.name.toLowerCase()}" data-muscle="${e.muscle}" data-mine="${e.owner_id ? 1 : 0}">
+      <strong><button class="cardhit" data-act="open" aria-pressed="false">${e.name}</button></strong><i class="mark" aria-hidden="true">${icon('right')}${icon('eye')}</i><span>${muscleName(e.muscle)}<em class="sel"> · ${t('Selected')}</em></span>${e.metric_kind === 'duration' && html`<span>${t('Duration')}</span>`}
       ${e.owner_id && html`<div class="row tight"><button class="btn small ghost" data-act="edit">${t('Edit')}</button><button class="btn small ghost" data-act="archive">${t('Archive')}</button></div>`}</li>`)}</ul>
+    <dialog class="exdetail"></dialog></div>
     <p class="empty" id="none" hidden>${t('No matching exercise. Create your own with “New exercise”.')}</p>`);
+  const split = $('.libsplit', root);
+  const mark = () => {
+    for (const li of $$('.exlist li', root)) {
+      const on = li.dataset.id === selected;
+      li.classList.toggle('on', on);
+      $('.cardhit', li).setAttribute('aria-pressed', String(on));
+    }
+    split.classList.toggle('open', !!selected);
+  };
+  const panel = detailPanel($<HTMLDialogElement>('.exdetail', root), () => {
+    const last = split.querySelector<HTMLElement>('li.on .cardhit');
+    selected = '';
+    mark();
+    last?.focus();
+  });
+  const select = (e: (typeof list)[number]) => { selected = e.id; mark(); panel.show(e); };
   let chip = 'Semua';
   const q = $<HTMLInputElement>('#q', root);
   const filter = () => {
     let shown = 0;
-    for (const li of $$('.grid li', root)) {
+    for (const li of $$('.exlist li', root)) {
       const ok = li.dataset.name!.includes(q.value.toLowerCase()) && (chip === 'Semua' || (chip === 'Buatanku' ? li.dataset.mine === '1' : li.dataset.muscle === chip));
       li.hidden = !ok;
       if (ok) shown++;
     }
     $('#none', root).hidden = shown > 0;
+    // Kartu terpilih tersembunyi oleh filter: tutup panelnya.
+    if (selected && split.querySelector<HTMLElement>('li.on')?.hidden) panel.shut();
   };
   q.addEventListener('input', filter);
   const of = (b: HTMLElement) => list.find((e) => e.id === b.closest('li')!.dataset.id)!;
-  return onAct(root, {
+  const current = list.find((e) => e.id === selected);
+  // Elemen baru dipasang ke dokumen setelah fungsi ini selesai.
+  if (current) queueMicrotask(() => select(current)); else selected = '';
+  const off = onAct(root, {
+    open: (b) => select(of(b)),
+    shut: () => panel.shut(),
+    toRoutine: () => { const e = list.find((x) => x.id === selected); if (e) void addToRoutine(e); },
+    editDetail: () => editor(list.find((x) => x.id === selected)),
     new: () => editor(),
     edit: (b) => editor(of(b)),
     chip: (b) => { chip = b.dataset.v!; $$('.chips button', root).forEach((c) => c.setAttribute('aria-pressed', String(c === b))); filter(); },
@@ -58,4 +88,9 @@ export async function library(root: HTMLElement) {
         await act({ op: 'archive_exercise', payload: { id: e.id, expected_revision: e.revision } }, t('Exercise archived.'));
     },
   });
+  return () => {
+    off();
+    panel.dispose();
+    if (!location.hash.startsWith('#/pustaka')) selected = '';
+  };
 }
