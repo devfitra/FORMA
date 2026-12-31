@@ -9,6 +9,7 @@ import { $, $$, html, mount, onAct, reducedMotion } from '../ui/html';
 import { icon } from '../ui/icons';
 import { startShader } from '../ui/shader';
 import { startDemoData } from './auth';
+import { startTransform, transformSection } from './transform';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -29,6 +30,7 @@ export async function landing(root: HTMLElement) {
     <header class="lnav">
       <a class="logo" href="#/"><img src="${logo}" alt="FORMA" width="${480}"></a>
       <nav aria-label="${t('Landing')}">
+        <button data-act="jump" data-to="progres">${t('Your progress')}</button>
         <button data-act="jump" data-to="coba">${t('Try logging')}</button>
         <button data-act="jump" data-to="alur">${t('How it works')}</button>
       </nav>
@@ -55,6 +57,8 @@ export async function landing(root: HTMLElement) {
           <p><a href="/privacy.html">${t('Privacy Policy')}</a></p>
         </div>
       </section>
+
+      ${transformSection()}
 
       <section id="coba" class="try">
         <div>
@@ -88,7 +92,25 @@ export async function landing(root: HTMLElement) {
         <a class="btn big dark" href="${start}">${t(user ? 'Open dashboard' : 'Create a free account')}</a>
       </section>
     </main>
-    <footer><span class="logo"><img src="${logo}" alt="FORMA" width="${480}"></span><span>${t(backend.mode === 'demo' ? 'Demo mode: data stays in this browser only.' : 'Your data is saved to your account.')}</span><a href="/privacy.html">${t('Privacy Policy')}</a></footer>
+    <footer>
+      <div class="foot-brand">
+        <span class="logo"><img src="${logo}" alt="FORMA" width="${480}"></span>
+        <p>${t('Every set logged. Every gain visible.')}</p>
+        ${languageButton()}
+      </div>
+      <nav aria-label="${t('Explore')}">
+        <h2>${t('Explore')}</h2>
+        <button data-act="jump" data-to="progres">${t('Your progress')}</button>
+        <button data-act="jump" data-to="coba">${t('Try logging')}</button>
+        <button data-act="jump" data-to="alur">${t('How it works')}</button>
+      </nav>
+      <nav aria-label="${t('Account')}">
+        <h2>${t('Account')}</h2>
+        ${user ? html`<a href="#/dashboard">${t('Open dashboard')}</a>` : html`<a href="#/masuk">${t('Log in')}</a><a href="#/daftar">${t('Create a free account')}</a>`}
+        <a href="/privacy.html">${t('Privacy Policy')}</a>
+      </nav>
+      <p class="foot-end"><span>© ${new Date().getFullYear()} FORMA</span><span>${t(backend.mode === 'demo' ? 'Demo mode: data stays in this browser only.' : 'Your data is saved to your account.')}</span></p>
+    </footer>
   </div>`);
 
   const offs: (() => void)[] = [startShader($<HTMLCanvasElement>('canvas', root))];
@@ -104,7 +126,9 @@ export async function landing(root: HTMLElement) {
     onUpdate: () => { $('#vol', root).textContent = Math.round(vol.v).toLocaleString(locale()); },
   });
   drawBar();
-  offs.push(onAct(root, {
+  const grow = startTransform(root);
+  offs.push(grow.stop, onAct(root, {
+    stage: (b) => grow.go(Number(b.dataset.i)),
     load: (b) => { weight = Math.min(180, Math.max(20, weight + Number(b.dataset.d))); drawBar(); tally(); },
     set: (b) => {
       const on = b.getAttribute('aria-pressed') !== 'true';
